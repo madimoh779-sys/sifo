@@ -118,6 +118,25 @@ function Floaters({ v=0 }: { v?: number }) {
   </>;
 }
 
+// ─── Slide Image Helper ────────────────────────────────────────────────────────
+function SlideImg({ src, bgColor, side = "left" }: { src: string; bgColor: string; side?: "left" | "right" }) {
+  const gradient = side === "left"
+    ? `linear-gradient(to right, transparent 10%, ${bgColor} 75%)`
+    : `linear-gradient(to left, transparent 10%, ${bgColor} 75%)`;
+  return (
+    <div style={{ position:"absolute", [side]:0, top:0, bottom:0, width:"42%", zIndex:1, overflow:"hidden" }}>
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        style={{ width:"100%", height:"100%", objectFit:"cover", display:"block" }}
+        onError={(e) => { (e.target as HTMLImageElement).parentElement!.style.display = "none"; }}
+      />
+      <div style={{ position:"absolute", inset:0, background: gradient }}/>
+    </div>
+  );
+}
+
 // ─── Individual Slide Components ──────────────────────────────────────────────
 
 function S01() {
@@ -132,6 +151,7 @@ function S01() {
     <div ref={ref} className="slide bg-hero">
       <div className="grid-lines" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
       <Orbs v={0}/><Floaters v={0}/>
+      <SlideImg src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=900&q=80" bgColor="#e8f4ff" side="left" />
       <SW style={{ textAlign:"center" }}>
         <div className="s01i" style={{ marginBottom:24 }}><span className="chip chip-blue">السنة الجامعية 2025 / 2026</span></div>
         <div className="s01i anim-float" style={{ marginBottom:32 }}>
@@ -186,19 +206,9 @@ function S02() {
               <p style={{ color:"#334155",lineHeight:1.85,fontSize:"0.93rem",fontWeight:500 }}>ومن هنا برزت الحاجة إلى <strong style={{ color:"#0284c7" }}>التدقيق الداخلي</strong> كأداة محورية لتعزيز الحوكمة وحماية أصول المؤسسة وتقييم نظام الرقابة الداخلية.</p>
             </div>
           </div>
-          <div className="s02r" style={{ flex:"1 1 220px",display:"flex",justifyContent:"center" }}>
-            <div className="anim-float" style={{ position:"relative" }}>
-              <div style={{ width:210,height:210,borderRadius:"50%",background:"linear-gradient(135deg,rgba(14,165,233,0.1),rgba(139,92,246,0.1))",display:"flex",alignItems:"center",justifyContent:"center",border:"2px solid rgba(255,255,255,0.8)",boxShadow:"0 20px 60px rgba(14,165,233,0.1)" }}>
-                <div style={{ width:150,height:150,borderRadius:"50%",background:"linear-gradient(135deg,rgba(14,165,233,0.15),rgba(139,92,246,0.12))",display:"flex",alignItems:"center",justifyContent:"center",border:"2px solid rgba(255,255,255,0.9)" }}>
-                  <svg width="68" height="68" viewBox="0 0 68 68" fill="none">
-                    <rect x="7" y="27" width="54" height="34" rx="6" stroke="#0ea5e9" strokeWidth="2.5" fill="rgba(14,165,233,0.06)"/>
-                    <path d="M19 27V21C19 15.5 24 11 34 11C44 11 49 15.5 49 21V27" stroke="#0ea5e9" strokeWidth="2.5" strokeLinecap="round"/>
-                    <circle cx="34" cy="44" r="6" fill="#0ea5e9" opacity="0.7"/>
-                    <path d="M34 44V51" stroke="#0ea5e9" strokeWidth="2.5" strokeLinecap="round"/>
-                  </svg>
-                </div>
-              </div>
-              <div className="anim-spin" style={{ position:"absolute",inset:-20,borderRadius:"50%",border:"1.5px dashed rgba(14,165,233,0.2)" }}/>
+          <div className="s02r" style={{ flex:"1 1 220px",display:"flex",justifyContent:"center",alignItems:"center" }}>
+            <div className="anim-float" style={{ width:280,height:340,borderRadius:24,overflow:"hidden",boxShadow:"0 24px 64px rgba(14,165,233,0.22),0 4px 16px rgba(0,0,0,0.1)" }}>
+              <img src="https://images.unsplash.com/photo-1568992688065-536aad8a12f6?auto=format&fit=crop&w=600&q=80" alt="" style={{ width:"100%",height:"100%",objectFit:"cover" }} />
             </div>
           </div>
         </div>
@@ -223,6 +233,7 @@ function S03() {
   return (
     <div ref={ref} className="slide bg-lavender">
       <Orbs v={2}/><Floaters v={2}/>
+      <SlideImg src="https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=900&q=80" bgColor="#f0e8ff" side="left" />
       <SW>
         <span className="chip chip-purple" style={{ marginBottom:16,display:"inline-flex" }}>أهمية الموضوع</span>
         <h2 className="gt-purple" style={{ fontSize:"clamp(1.6rem,3.5vw,2.6rem)",fontWeight:900,marginBottom:10 }}>لماذا التدقيق الداخلي؟</h2>
@@ -253,6 +264,7 @@ function S04() {
     <div ref={ref} className="slide bg-sky">
       <div className="grid-lines" style={{ position:"absolute",inset:0,opacity:0.55 }}/>
       <Orbs v={3}/>
+      <SlideImg src="https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?auto=format&fit=crop&w=900&q=80" bgColor="#e8f5ff" side="left" />
       <SW style={{ textAlign:"center" }}>
         <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>خطة العرض</span>
         <h2 className="gt-blue" style={{ fontSize:"clamp(1.6rem,3.5vw,2.6rem)",fontWeight:900,marginBottom:10 }}>محاور العرض</h2>
@@ -279,6 +291,7 @@ function S05() {
   return (
     <div ref={ref} className="slide bg-ice">
       <Orbs v={0}/><div className="dot-grid" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
+      <SlideImg src="https://images.unsplash.com/photo-1481627834876-b7833e8f5a27?auto=format&fit=crop&w=900&q=80" bgColor="#f5f9fc" side="left" />
       <SW style={{ maxWidth:820 }}>
         <span className="s05i chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>المقدمة</span>
         <h2 className="s05i gt-blue" style={{ fontSize:"clamp(1.6rem,3.5vw,2.6rem)",fontWeight:900,marginBottom:10 }}>التمهيد والإشكالية</h2>
@@ -305,6 +318,7 @@ function S06() {
   return (
     <div ref={ref} className="slide bg-mint">
       <Orbs v={1}/>
+      <SlideImg src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80" bgColor="#e8faf0" side="left" />
       <SW>
         <span className="chip chip-teal" style={{ marginBottom:16,display:"inline-flex" }}>الأسئلة الفرعية</span>
         <h2 className="gt-ocean" style={{ fontSize:"clamp(1.6rem,3.5vw,2.6rem)",fontWeight:900,marginBottom:10 }}>تساؤلات الدراسة</h2>
@@ -313,7 +327,7 @@ function S06() {
           {qs.map((q,i)=>(
             <div key={i} className="s06q glass lift" style={{ padding:"22px 28px",borderRadius:16,display:"flex",alignItems:"center",gap:20 }}>
               <div style={{ width:52,height:52,borderRadius:"50%",background:"linear-gradient(135deg,#0ea5e9,#14b8a6)",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,boxShadow:"0 6px 16px rgba(14,165,233,0.28)" }}>
-                <span style={{ fontWeight:900,color:"white",fontSize:"1.1rem" }}>{"١٢٣٤"[i]}</span>
+                <span style={{ fontWeight:900,color:"white",fontSize:"1.1rem",fontFamily:"'Inter',sans-serif" }}>{i+1}</span>
               </div>
               <p style={{ color:"#1e293b",lineHeight:1.7,fontSize:"1rem",fontWeight:600 }}>{q}</p>
             </div>
@@ -337,6 +351,7 @@ function S07() {
   return (
     <div ref={ref} className="slide bg-lavender">
       <Orbs v={2}/><Floaters v={2}/>
+      <SlideImg src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=900&q=80" bgColor="#f0e8ff" side="left" />
       <SW>
         <div style={{ display:"flex",gap:32,flexWrap:"wrap" }}>
           <div style={{ flex:"0 0 auto",maxWidth:340 }}>
@@ -353,7 +368,7 @@ function S07() {
             <div style={{ display:"flex",flexDirection:"column",gap:12 }}>
               {subs.map((s,i)=>(
                 <div key={i} className="s07s glass lift" style={{ padding:"16px 20px",borderRadius:14,display:"flex",gap:14,alignItems:"flex-start" }}>
-                  <div style={{ width:28,height:28,borderRadius:"50%",background:"linear-gradient(135deg,#a78bfa,#7c3aed)",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,fontSize:"0.8rem",fontWeight:700,color:"white" }}>{"١٢٣٤"[i]}</div>
+                  <div style={{ width:28,height:28,borderRadius:"50%",background:"linear-gradient(135deg,#a78bfa,#7c3aed)",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,fontSize:"0.8rem",fontWeight:700,color:"white",fontFamily:"'Inter',sans-serif" }}>{i+1}</div>
                   <p style={{ color:"#475569",lineHeight:1.65,fontSize:"0.9rem" }}>{s}</p>
                 </div>
               ))}
@@ -375,6 +390,7 @@ function S08() {
     <div ref={ref} className="slide bg-sky">
       <div className="grid-lines" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
       <Orbs v={3}/>
+      <SlideImg src="https://images.unsplash.com/photo-1481627834876-b7833e8f5a27?auto=format&fit=crop&w=900&q=80" bgColor="#e8f5ff" side="left" />
       <SW style={{ textAlign:"center" }}>
         <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>هيكل الدراسة</span>
         <h2 className="gt-blue" style={{ fontSize:"clamp(1.6rem,3.5vw,2.6rem)",fontWeight:900,marginBottom:6 }}>الفصل الأول</h2>
@@ -409,6 +425,7 @@ function S09() {
   return (
     <div ref={ref} className="slide bg-pearl">
       <Orbs v={0}/>
+      <SlideImg src="https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=900&q=80" bgColor="#f8fafc" side="left" />
       <SW>
         <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>هيكل الدراسة</span>
         <h2 className="gt-blue" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:10 }}>الفصلان الثاني والثالث</h2>
@@ -456,6 +473,7 @@ function S10() {
   return (
     <div ref={ref} className="slide bg-sky">
       <Orbs v={1}/>
+      <SlideImg src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=900&q=80" bgColor="#e8f5ff" side="left" />
       <SW>
         <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>ملخص الفصل الأول</span>
         <h2 className="gt-blue" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:10 }}>الإطار النظري للتدقيق الداخلي</h2>
@@ -492,6 +510,7 @@ function S11() {
   return (
     <div ref={ref} className="slide bg-pearl">
       <Orbs v={3}/>
+      <SlideImg src="https://images.unsplash.com/photo-1559526324-593bc073d938?auto=format&fit=crop&w=900&q=80" bgColor="#f8fafc" side="left" />
       <SW style={{ maxWidth:820 }}>
         <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>ملخص الفصل الأول — تابع</span>
         <h2 className="gt-blue" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:32 }}>مراحل عملية التدقيق</h2>
@@ -526,6 +545,7 @@ function S12() {
   return (
     <div ref={ref} className="slide bg-lavender">
       <Orbs v={2}/>
+      <SlideImg src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=80" bgColor="#f0e8ff" side="left" />
       <SW>
         <span className="s12i chip chip-purple" style={{ marginBottom:16,display:"inline-flex" }}>ملخص الفصل الثاني</span>
         <h2 className="s12i gt-purple" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:10 }}>الأداء المالي في المؤسسات الاقتصادية</h2>
@@ -570,6 +590,7 @@ function S13() {
   return (
     <div ref={ref} className="slide bg-ice">
       <Orbs v={0}/>
+      <SlideImg src="https://images.unsplash.com/photo-1639322537228-f710d846310a?auto=format&fit=crop&w=900&q=80" bgColor="#f5f9fc" side="left" />
       <SW style={{ textAlign:"center" }}>
         <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>ملخص الفصل الثاني — تابع</span>
         <h2 style={{ fontSize:"clamp(1.4rem,3vw,2.1rem)",fontWeight:900,color:"#1e293b",marginBottom:10 }}>العلاقة التكاملية بين التدقيق والأداء المالي</h2>
@@ -600,6 +621,7 @@ function S14() {
     <div ref={ref} className="slide bg-sky">
       <div className="grid-lines" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
       <Orbs v={1}/>
+      <SlideImg src="https://images.unsplash.com/photo-1434030216411-0b793f4b6587?auto=format&fit=crop&w=900&q=80" bgColor="#e8f5ff" side="left" />
       <SW>
         <span className="chip chip-teal" style={{ marginBottom:16,display:"inline-flex" }}>منهجية الدراسة</span>
         <h2 className="gt-ocean" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:10 }}>المنهج والإطار</h2>
@@ -632,6 +654,7 @@ function S15() {
   return (
     <div ref={ref} className="slide bg-pearl">
       <Orbs v={2}/>
+      <SlideImg src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=900&q=80" bgColor="#f8fafc" side="left" />
       <SW>
         <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>أدوات جمع البيانات</span>
         <h2 className="gt-blue" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:28 }}>منهجية جمع البيانات</h2>
@@ -669,6 +692,7 @@ function S16() {
   return (
     <div ref={ref} className="slide bg-mint">
       <Orbs v={1}/>
+      <SlideImg src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=900&q=80" bgColor="#e8faf0" side="left" />
       <SW style={{ maxWidth:860 }}>
         <span className="s16i chip chip-teal" style={{ marginBottom:16,display:"inline-flex" }}>تعريف بالمؤسسة</span>
         <div className="s16i glass lift" style={{ padding:"30px 32px",borderRadius:20,marginBottom:20 }}>
@@ -708,6 +732,7 @@ function S17() {
     <div ref={ref} className="slide bg-sky">
       <div className="dot-grid" style={{ position:"absolute",inset:0,opacity:0.6 }}/>
       <Orbs v={3}/>
+      <SlideImg src="https://images.unsplash.com/photo-1578662996442-48f60103fc96?auto=format&fit=crop&w=900&q=80" bgColor="#e8f5ff" side="left" />
       <SW>
         <span className="chip chip-teal" style={{ marginBottom:16,display:"inline-flex" }}>EPO — معلومات عامة</span>
         <h2 className="gt-blue" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:28 }}>مؤسسة ميناء وهران بالأرقام</h2>
@@ -746,6 +771,7 @@ function S18() {
   return (
     <div ref={ref} className="slide bg-lavender">
       <Orbs v={2}/>
+      <SlideImg src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=900&q=80" bgColor="#f0e8ff" side="left" />
       <SW style={{ maxWidth:820 }}>
         <span className="s18i chip chip-purple" style={{ marginBottom:16,display:"inline-flex" }}>أهم النتائج</span>
         <h2 className="s18i gt-purple" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:10 }}>النتائج — الجانب النظري</h2>
@@ -780,6 +806,7 @@ function S19() {
     <div ref={ref} className="slide bg-sky">
       <div className="dot-grid" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
       <Orbs v={1}/>
+      <SlideImg src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=900&q=80" bgColor="#e8f5ff" side="left" />
       <SW>
         <span className="chip chip-teal" style={{ marginBottom:16,display:"inline-flex" }}>النتائج الميدانية</span>
         <h2 className="gt-ocean" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:10 }}>مؤسسة ميناء وهران — الجانب الميداني</h2>
@@ -806,6 +833,7 @@ function S20() {
   return (
     <div ref={ref} className="slide bg-pearl">
       <Orbs v={0}/>
+      <SlideImg src="https://images.unsplash.com/photo-1501139083538-0139b397231e?auto=format&fit=crop&w=900&q=80" bgColor="#f8fafc" side="left" />
       <SW style={{ maxWidth:880 }}>
         <span className="s20i chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>النتائج المتوصل إليها</span>
         <h2 className="s20i gt-blue" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:20 }}>نتائج حالة Time Sheet</h2>
@@ -867,6 +895,7 @@ function S24() {
     <div ref={ref} className="slide bg-sky">
       <div className="grid-lines" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
       <Orbs v={3}/>
+      <SlideImg src="https://images.unsplash.com/photo-1559526324-593bc073d938?auto=format&fit=crop&w=900&q=80" bgColor="#e8f5ff" side="left" />
       <SW style={{ maxWidth:840 }}>
         <span className="s24i chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>الخاتمة</span>
         <h2 className="s24i gt-blue" style={{ fontSize:"clamp(1.6rem,3.5vw,2.6rem)",fontWeight:900,marginBottom:10 }}>خلاصة الدراسة</h2>
@@ -896,6 +925,7 @@ function S25() {
   return (
     <div ref={ref} className="slide bg-lavender">
       <Orbs v={2}/>
+      <SlideImg src="https://images.unsplash.com/photo-1535378917042-10a22c95931a?auto=format&fit=crop&w=900&q=80" bgColor="#f0e8ff" side="left" />
       <SW style={{ maxWidth:840 }}>
         <span className="s25i chip chip-purple" style={{ marginBottom:16,display:"inline-flex" }}>الخاتمة — تابع</span>
         <h2 className="s25i gt-purple" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:24 }}>نموذج حديث للتدقيق الداخلي</h2>
@@ -927,6 +957,7 @@ function S26() {
   return (
     <div ref={ref} className="slide bg-peach">
       <Orbs v={3}/>
+      <SlideImg src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=900&q=80" bgColor="#fff0e0" side="left" />
       <SW style={{ maxWidth:820 }}>
         <span className="s26i chip chip-rose" style={{ marginBottom:16,display:"inline-flex" }}>معوقات الدراسة</span>
         <h2 className="s26i" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,color:"#1e293b",marginBottom:10 }}>التحديات والمعوقات</h2>
@@ -957,6 +988,7 @@ function S27() {
     <div ref={ref} className="slide bg-hero">
       <div className="grid-lines" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
       <Orbs v={0}/>
+      <SlideImg src="https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=900&q=80" bgColor="#e8f4ff" side="left" />
       <SW style={{ textAlign:"center" }}>
         <span className="s27i chip chip-purple" style={{ marginBottom:16,display:"inline-flex" }}>آفاق البحث المستقبلية</span>
         <h2 className="s27i gt-purple" style={{ fontSize:"clamp(1.6rem,3.5vw,2.6rem)",fontWeight:900,marginBottom:10 }}>مستقبل البحث في التدقيق الداخلي</h2>
@@ -1040,7 +1072,7 @@ export default function App() {
     gsap.set(outEl, { zIndex: 2, pointerEvents: "none" });
 
     gsap.timeline({
-      defaults: { duration: 0.54, ease: "power3.inOut" },
+      defaults: { duration: 0.88, ease: "power2.inOut" },
       onComplete: () => {
         // Reset outgoing to hidden
         gsap.set(outEl, { display: "none", zIndex: 1, x: 0, y: 0, scale: 1, filter: "blur(0px)", opacity: 1 });
@@ -1050,7 +1082,7 @@ export default function App() {
       },
     })
     .to(outEl, tr.out, 0)
-    .to(inEl,  { x: 0, y: 0, opacity: 1, scale: 1, filter: "blur(0px)" }, 0.05);
+    .to(inEl,  { x: 0, y: 0, opacity: 1, scale: 1, filter: "blur(0px)" }, 0.12);
   }, [current]);
 
   const jumpTo = useCallback((idx: number) => {
@@ -1068,7 +1100,7 @@ export default function App() {
     gsap.set(inEl, { ...tr.inFrom, display: "flex", zIndex: 3, pointerEvents: "none" });
     gsap.set(outEl, { zIndex: 2, pointerEvents: "none" });
     gsap.timeline({
-      defaults: { duration: 0.54, ease: "power3.inOut" },
+      defaults: { duration: 0.88, ease: "power2.inOut" },
       onComplete: () => {
         gsap.set(outEl, { display: "none", zIndex: 1, x: 0, y: 0, scale: 1, filter: "blur(0px)", opacity: 1 });
         gsap.set(inEl,  { zIndex: 2, x: 0, y: 0, scale: 1, filter: "blur(0px)", opacity: 1, pointerEvents: "auto" });
@@ -1076,7 +1108,7 @@ export default function App() {
       },
     })
     .to(outEl, tr.out, 0)
-    .to(inEl,  { x: 0, y: 0, opacity: 1, scale: 1, filter: "blur(0px)" }, 0.05);
+    .to(inEl,  { x: 0, y: 0, opacity: 1, scale: 1, filter: "blur(0px)" }, 0.12);
   }, [current]);
 
   // Keyboard / wheel / touch
@@ -1149,7 +1181,7 @@ export default function App() {
         ))}
 
         {/* Nav dots (up to 9 visible) */}
-        <div className="nav-dots" style={{ position:"absolute" }}>
+        <div className="nav-dots" style={{ position:"absolute", direction:"ltr" }}>
           {Array.from({ length: Math.min(9, TOTAL) }, (_, i) => {
             const offset = Math.max(0, Math.min(current - 4, TOTAL - 9));
             const idx = offset + i;
