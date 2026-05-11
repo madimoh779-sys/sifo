@@ -1,1685 +1,1158 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-gsap.registerPlugin(ScrollTrigger);
-
-// ─── Slide Data ────────────────────────────────────────────────────────────────
-const SLIDES_COUNT = 27;
-
-// ─── Orb Background ────────────────────────────────────────────────────────────
-function OrbBg({ variant = 0 }: { variant?: number }) {
-  const configs = [
-    // 0 - blue/purple hero
-    <>
-      <div className="orb orb-blue orb-pulse" style={{ width: 520, height: 520, top: "-10%", right: "-8%" }} />
-      <div className="orb orb-purple orb-pulse" style={{ width: 380, height: 380, bottom: "-5%", left: "-5%", animationDelay: "2s" }} />
-      <div className="orb orb-cyan" style={{ width: 200, height: 200, top: "40%", left: "30%", animationDelay: "1s", opacity: 0.2 }} />
-    </>,
-    // 1 - teal/blue
-    <>
-      <div className="orb orb-cyan orb-pulse" style={{ width: 460, height: 460, top: "-15%", left: "-10%" }} />
-      <div className="orb orb-blue orb-pulse" style={{ width: 300, height: 300, bottom: "-8%", right: "-5%", animationDelay: "3s" }} />
-    </>,
-    // 2 - purple/pink
-    <>
-      <div className="orb orb-purple orb-pulse" style={{ width: 500, height: 500, bottom: "-10%", right: "-8%" }} />
-      <div className="orb orb-pink" style={{ width: 280, height: 280, top: "-5%", left: "-5%", animationDelay: "2s", opacity: 0.3 }} />
-    </>,
-    // 3 - mixed
-    <>
-      <div className="orb orb-blue orb-pulse" style={{ width: 350, height: 350, top: "10%", right: "5%" }} />
-      <div className="orb orb-cyan orb-pulse" style={{ width: 280, height: 280, bottom: "5%", left: "10%", animationDelay: "1.5s" }} />
-      <div className="orb orb-purple" style={{ width: 200, height: 200, top: "50%", left: "40%", animationDelay: "3s", opacity: 0.2 }} />
-    </>,
+// ─── Transition Library ───────────────────────────────────────────────────────
+function buildTransition(idx: number, goingForward: boolean) {
+  const d = goingForward ? 1 : -1;
+  const sets = [
+    // Fade + Scale
+    { out: { opacity: 0, scale: 0.94, filter: "blur(8px)" }, inFrom: { opacity: 0, scale: 1.06, filter: "blur(8px)" } },
+    // Horizontal Slide
+    { out: { opacity: 0, x: -80 * d, filter: "blur(3px)" }, inFrom: { opacity: 0, x: 80 * d, filter: "blur(3px)" } },
+    // Vertical Drift
+    { out: { opacity: 0, y: -55 * d }, inFrom: { opacity: 0, y: 55 * d } },
+    // Zoom Cinematic
+    { out: { opacity: 0, scale: 1.1, filter: "blur(14px)" }, inFrom: { opacity: 0, scale: 0.88, filter: "blur(8px)" } },
+    // Blur Morph
+    { out: { opacity: 0, filter: "blur(22px)", scale: 1.04 }, inFrom: { opacity: 0, filter: "blur(22px)", scale: 0.96 } },
+    // Diagonal
+    { out: { opacity: 0, x: -60 * d, y: -36 * d }, inFrom: { opacity: 0, x: 60 * d, y: 36 * d } },
   ];
-  return <>{configs[variant % configs.length]}</>;
+  return sets[idx % sets.length];
 }
 
-// ─── Grid Background ────────────────────────────────────────────────────────────
-function GridBg() {
-  return (
-    <div
-      className="absolute inset-0 grid-bg opacity-60"
-      style={{ maskImage: "radial-gradient(ellipse at center, transparent 20%, black 100%)" }}
-    />
-  );
-}
-
-// ─── Loading Screen ─────────────────────────────────────────────────────────────
-function LoadingScreen({ onComplete }: { onComplete: () => void }) {
-  const [progress, setProgress] = useState(0);
+// ─── Loading Screen ───────────────────────────────────────────────────────────
+function Loader({ onDone }: { onDone: () => void }) {
+  const [pct, setPct] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
-    let current = 0;
-    const interval = setInterval(() => {
-      current += Math.random() * 12 + 3;
-      if (current >= 100) {
-        current = 100;
-        clearInterval(interval);
+    let v = 0;
+    const id = setInterval(() => {
+      v += Math.random() * 13 + 5;
+      if (v >= 100) {
+        v = 100;
+        clearInterval(id);
         setTimeout(() => {
-          gsap.to(ref.current, {
-            opacity: 0,
-            scale: 1.04,
-            duration: 0.6,
-            ease: "power2.in",
-            onComplete,
-          });
-        }, 300);
+          gsap.to(ref.current, { opacity: 0, scale: 1.05, duration: 0.5, ease: "power2.in", onComplete: onDone });
+        }, 250);
       }
-      setProgress(Math.min(current, 100));
-    }, 60);
-    return () => clearInterval(interval);
-  }, [onComplete]);
+      setPct(Math.min(v, 100));
+    }, 55);
+    return () => clearInterval(id);
+  }, [onDone]);
 
   return (
-    <div className="loading-screen" ref={ref}>
-      <div className="orb orb-blue" style={{ width: 400, height: 400, top: "-15%", right: "-10%", opacity: 0.25 }} />
-      <div className="orb orb-purple" style={{ width: 300, height: 300, bottom: "-10%", left: "-10%", opacity: 0.2 }} />
-
-      <div style={{ textAlign: "center", position: "relative", zIndex: 10 }}>
-        {/* Logo mark */}
-        <div
-          className="float-anim"
-          style={{
-            width: 72,
-            height: 72,
-            margin: "0 auto 20px",
-            background: "linear-gradient(135deg, #0ea5e9, #a78bfa)",
-            borderRadius: 20,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            boxShadow: "0 8px 32px rgba(14,165,233,0.3)",
-          }}
-        >
-          <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
-            <path d="M8 18h20M18 8v20M8 8l20 20M28 8L8 28" stroke="white" strokeWidth="2.5" strokeLinecap="round" />
+    <div ref={ref} className="loader">
+      <div className="orb" style={{ width:500,height:500,top:"-15%",right:"-10%",background:"radial-gradient(#7dd3fc,#38bdf8)",opacity:0.22 }} />
+      <div className="orb" style={{ width:400,height:400,bottom:"-15%",left:"-10%",background:"radial-gradient(#c4b5fd,#a78bfa)",opacity:0.2 }} />
+      <div style={{ position:"relative",zIndex:10,textAlign:"center" }}>
+        <div className="loader-logo anim-float">
+          <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+            <path d="M10 30V20L20 10L30 20V30" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+            <circle cx="20" cy="20" r="4" fill="white" opacity="0.7"/>
           </svg>
         </div>
-
-        <div style={{ fontFamily: "'Inter', sans-serif", fontSize: "0.7rem", letterSpacing: "0.25em", color: "#94a3b8", marginBottom: 6, fontWeight: 600, textTransform: "uppercase" }}>
-          عرض تقديمي تفاعلي
+        <div style={{ fontFamily:"'Inter',sans-serif",fontSize:"0.62rem",letterSpacing:"0.3em",color:"#94a3b8",fontWeight:700,textTransform:"uppercase",marginBottom:8 }}>
+          Interactive Presentation
         </div>
-
-        <div
-          style={{
-            fontFamily: "'IBM Plex Sans Arabic', sans-serif",
-            fontSize: "1.4rem",
-            fontWeight: 700,
-            color: "#1e293b",
-            maxWidth: 320,
-            lineHeight: 1.4,
-            marginBottom: 4,
-          }}
-        >
+        <div style={{ fontFamily:"'IBM Plex Sans Arabic',sans-serif",fontSize:"1.5rem",fontWeight:800,color:"#1e293b",lineHeight:1.3 }}>
           أثر التدقيق الداخلي
         </div>
-        <div style={{ fontSize: "0.85rem", color: "#64748b", marginBottom: 28 }}>
-          Entreprise Portuaire d'Oran
+        <div style={{ fontSize:"0.8rem",color:"#64748b",marginTop:4 }}>Entreprise Portuaire d'Oran</div>
+        <div className="loader-track" style={{ margin:"20px auto 0" }}>
+          <div className="loader-fill" style={{ width:`${pct}%` }} />
         </div>
-
-        <div className="loading-bar-track">
-          <div className="loading-bar-fill" style={{ width: `${progress}%` }} />
-        </div>
-        <div style={{ fontSize: "0.7rem", color: "#94a3b8", marginTop: 10, fontFamily: "'Inter', sans-serif", letterSpacing: "0.05em" }}>
-          {Math.round(progress)}%
-        </div>
+        <div style={{ fontFamily:"'Inter',sans-serif",fontSize:"0.65rem",color:"#94a3b8",marginTop:8 }}>{Math.round(pct)}%</div>
       </div>
     </div>
   );
 }
 
-// ─── Navigation ─────────────────────────────────────────────────────────────────
-function Navigation({ current, total, onGo }: { current: number; total: number; onGo: (i: number) => void }) {
-  const dots = Array.from({ length: total });
-  const groupSize = 5;
-  const start = Math.max(0, Math.min(current - 2, total - groupSize));
-  const visible = dots.slice(start, start + groupSize);
-
+// ─── Shared Slide Wrapper ─────────────────────────────────────────────────────
+function SW({ children, className="", style={} }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
   return (
-    <nav className="nav-pill" style={{ direction: "ltr", gap: 8 }}>
-      <button
-        onClick={() => onGo(Math.max(0, current - 1))}
-        disabled={current === 0}
-        style={{
-          width: 26,
-          height: 26,
-          borderRadius: "50%",
-          border: "none",
-          background: current === 0 ? "rgba(14,165,233,0.08)" : "rgba(14,165,233,0.15)",
-          cursor: current === 0 ? "default" : "pointer",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          transition: "all 0.2s",
-          flexShrink: 0,
-        }}
-      >
-        <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-          <path d="M6 2L4 5L6 8" stroke={current === 0 ? "#cbd5e1" : "#0ea5e9"} strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-      </button>
-
-      {visible.map((_, i) => {
-        const idx = start + i;
-        return (
-          <button
-            key={idx}
-            onClick={() => onGo(idx)}
-            className={`nav-dot ${idx === current ? "active" : ""}`}
-            title={`الشريحة ${idx + 1}`}
-            style={{ background: idx === current ? "#0ea5e9" : "rgba(14,165,233,0.2)" }}
-          />
-        );
-      })}
-
-      <button
-        onClick={() => onGo(Math.min(total - 1, current + 1))}
-        disabled={current === total - 1}
-        style={{
-          width: 26,
-          height: 26,
-          borderRadius: "50%",
-          border: "none",
-          background: current === total - 1 ? "rgba(14,165,233,0.08)" : "rgba(14,165,233,0.15)",
-          cursor: current === total - 1 ? "default" : "pointer",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          transition: "all 0.2s",
-          flexShrink: 0,
-        }}
-      >
-        <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-          <path d="M4 2L6 5L4 8" stroke={current === total - 1 ? "#cbd5e1" : "#0ea5e9"} strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-      </button>
-
-      <span style={{ fontFamily: "'Inter', sans-serif", fontSize: "0.7rem", color: "#94a3b8", marginRight: 4 }}>
-        {current + 1}/{total}
-      </span>
-    </nav>
-  );
-}
-
-// ─── Progress Bar ────────────────────────────────────────────────────────────────
-function ProgressBar({ pct }: { pct: number }) {
-  return <div className="progress-bar" style={{ width: `${pct}%` }} />;
-}
-
-// ─── Scroll Indicator ────────────────────────────────────────────────────────────
-function ScrollIndicator() {
-  return (
-    <div className="scroll-indicator" style={{ direction: "ltr" }}>
-      <div
-        style={{
-          width: 22,
-          height: 36,
-          border: "2px solid rgba(14,165,233,0.3)",
-          borderRadius: 11,
-          display: "flex",
-          justifyContent: "center",
-          paddingTop: 6,
-        }}
-      >
-        <div
-          style={{
-            width: 3,
-            height: 8,
-            background: "#0ea5e9",
-            borderRadius: 999,
-            animation: "float 1.6s ease-in-out infinite",
-          }}
-        />
-      </div>
-      <span style={{ fontSize: "0.62rem", letterSpacing: "0.15em", color: "#94a3b8", fontFamily: "'Inter', sans-serif", fontWeight: 600 }}>
-        SCROLL
-      </span>
-    </div>
-  );
-}
-
-// ─── Section Wrapper ─────────────────────────────────────────────────────────────
-function Section({
-  id,
-  bg = "from-slate-50 to-sky-50",
-  children,
-  orbVariant = 0,
-  showGrid = false,
-}: {
-  id: string;
-  bg?: string;
-  children: React.ReactNode;
-  orbVariant?: number;
-  showGrid?: boolean;
-}) {
-  return (
-    <section
-      id={id}
-      className={`slide-section bg-gradient-to-br ${bg}`}
-      style={{ minHeight: "100vh" }}
-    >
-      {showGrid && <GridBg />}
-      <OrbBg variant={orbVariant} />
+    <div className={`slide-inner ${className}`} style={{ width:"100%",maxWidth:1100,margin:"0 auto",padding:"72px 48px 80px",position:"relative",zIndex:10,direction:"rtl",...style }}>
       {children}
-    </section>
+    </div>
   );
 }
 
-// ─── Individual Slides ───────────────────────────────────────────────────────────
+// ─── Decorative floating shapes ───────────────────────────────────────────────
+function Orbs({ v=0 }: { v?: number }) {
+  const sets = [
+    <>
+      <div className="orb" style={{ width:580,height:580,top:"-18%",right:"-10%",background:"radial-gradient(#7dd3fc,#38bdf8)",opacity:0.26 }} />
+      <div className="orb" style={{ width:420,height:420,bottom:"-14%",left:"-8%",background:"radial-gradient(#c4b5fd,#a78bfa)",opacity:0.2 }} />
+      <div className="orb anim-pulse" style={{ width:200,height:200,top:"42%",left:"36%",background:"radial-gradient(#a5f3fc,#22d3ee)",opacity:0.15 }} />
+    </>,
+    <>
+      <div className="orb" style={{ width:480,height:480,top:"-12%",left:"-10%",background:"radial-gradient(#a5f3fc,#22d3ee)",opacity:0.2 }} />
+      <div className="orb" style={{ width:320,height:320,bottom:"-8%",right:"-6%",background:"radial-gradient(#7dd3fc,#38bdf8)",opacity:0.16 }} />
+    </>,
+    <>
+      <div className="orb" style={{ width:520,height:520,bottom:"-14%",right:"-10%",background:"radial-gradient(#c4b5fd,#a78bfa)",opacity:0.24 }} />
+      <div className="orb" style={{ width:280,height:280,top:"-8%",left:"-5%",background:"radial-gradient(#fbcfe8,#f9a8d4)",opacity:0.2 }} />
+    </>,
+    <>
+      <div className="orb" style={{ width:380,height:380,top:"8%",right:"4%",background:"radial-gradient(#7dd3fc,#38bdf8)",opacity:0.2 }} />
+      <div className="orb" style={{ width:280,height:280,bottom:"5%",left:"8%",background:"radial-gradient(#a5f3fc,#22d3ee)",opacity:0.18 }} />
+      <div className="orb" style={{ width:180,height:180,top:"48%",left:"38%",background:"radial-gradient(#c4b5fd,#a78bfa)",opacity:0.12 }} />
+    </>,
+  ];
+  return <>{sets[v % sets.length]}</>;
+}
 
-// Slide 1 — Title
-function Slide1() {
+function Floaters({ v=0 }: { v?: number }) {
+  if (v===0) return <>
+    <div className="anim-float" style={{ position:"absolute",top:"8%",left:"6%",width:60,height:60,borderRadius:16,background:"linear-gradient(135deg,#0ea5e9,#7c3aed)",opacity:0.1,transform:"rotate(15deg)" }}/>
+    <div className="anim-floatR" style={{ position:"absolute",bottom:"12%",right:"8%",width:44,height:44,borderRadius:"50%",background:"linear-gradient(135deg,#a78bfa,#f472b6)",opacity:0.13 }}/>
+    <div className="anim-spin" style={{ position:"absolute",top:"20%",right:"12%",width:80,height:80,border:"2px dashed rgba(14,165,233,0.15)",borderRadius:"50%" }}/>
+  </>;
+  if (v===1) return <>
+    <div className="anim-morph" style={{ position:"absolute",top:"-5%",left:"-5%",width:280,height:280,background:"linear-gradient(135deg,rgba(14,165,233,0.07),rgba(139,92,246,0.07))" }}/>
+    <div className="anim-float" style={{ position:"absolute",bottom:"14%",left:"4%",width:52,height:52,borderRadius:14,background:"linear-gradient(135deg,#14b8a6,#0ea5e9)",opacity:0.12 }}/>
+  </>;
+  return <>
+    <div className="anim-spin" style={{ position:"absolute",bottom:"10%",left:"10%",width:110,height:110,border:"1.5px dashed rgba(139,92,246,0.18)",borderRadius:"50%" }}/>
+    <div className="anim-floatR" style={{ position:"absolute",top:"14%",right:"8%",width:68,height:68,background:"linear-gradient(135deg,rgba(244,114,182,0.09),rgba(139,92,246,0.09))",borderRadius:18,transform:"rotate(-20deg)" }}/>
+  </>;
+}
+
+// ─── Individual Slide Components ──────────────────────────────────────────────
+
+function S01() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.from(".s01i", { y:36,opacity:0,duration:1,stagger:0.12,ease:"power4.out",delay:0.1 });
+    }, ref);
+    return () => ctx.revert();
+  }, []);
   return (
-    <Section id="slide-1" bg="from-sky-50 via-white to-violet-50" showGrid>
-      <div className="slide-content" style={{ textAlign: "center" }}>
-        {/* Badge */}
-        <div className="reveal-up" style={{ marginBottom: 24 }}>
-          <span className="chip chip-blue">السنة الجامعية 2025 / 2026</span>
-        </div>
-
-        {/* Main icon */}
-        <div className="reveal-scale float-anim" style={{ marginBottom: 28 }}>
-          <div
-            style={{
-              width: 100,
-              height: 100,
-              margin: "0 auto",
-              background: "linear-gradient(135deg, #0ea5e9, #7c3aed)",
-              borderRadius: 28,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              boxShadow: "0 16px 48px rgba(14,165,233,0.3), 0 4px 16px rgba(124,58,237,0.2)",
-            }}
-          >
+    <div ref={ref} className="slide bg-hero">
+      <div className="grid-lines" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
+      <Orbs v={0}/><Floaters v={0}/>
+      <SW style={{ textAlign:"center" }}>
+        <div className="s01i" style={{ marginBottom:24 }}><span className="chip chip-blue">السنة الجامعية 2025 / 2026</span></div>
+        <div className="s01i anim-float" style={{ marginBottom:32 }}>
+          <div style={{ width:96,height:96,margin:"0 auto",background:"linear-gradient(135deg,#0ea5e9,#7c3aed)",borderRadius:28,display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 20px 60px rgba(14,165,233,0.32),0 6px 20px rgba(124,58,237,0.2)" }}>
             <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-              <path d="M12 36V24M20 36V18M28 36V12M36 36V20" stroke="white" strokeWidth="3.5" strokeLinecap="round" />
-              <circle cx="36" cy="12" r="4" fill="white" opacity="0.8" />
+              <path d="M10 38V26L24 12L38 26V38" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M19 38V30H29V38" stroke="white" strokeWidth="3" strokeLinecap="round"/>
+              <circle cx="24" cy="20" r="3" fill="white"/>
             </svg>
           </div>
         </div>
-
-        {/* Title */}
-        <h1 className="reveal-up gradient-text-blue" style={{ fontSize: "clamp(1.6rem, 4vw, 2.8rem)", fontWeight: 800, lineHeight: 1.3, marginBottom: 16, maxWidth: 700, margin: "0 auto 16px" }}>
+        <h1 className="s01i gt-blue" style={{ fontSize:"clamp(1.8rem,4.5vw,3.2rem)",fontWeight:900,lineHeight:1.25,maxWidth:780,margin:"0 auto 16px" }}>
           أثر التدقيق الداخلي في تحسين الأداء المالي في المؤسسة الاقتصادية
         </h1>
-
-        {/* Subtitle */}
-        <div className="reveal-up glass-card" style={{ display: "inline-block", padding: "10px 24px", marginTop: 20, marginBottom: 20 }}>
-          <p style={{ color: "#64748b", fontSize: "1rem", fontWeight: 500 }}>
-            دراسة حالة — Entreprise Portuaire d'Oran (EPO)
-          </p>
+        <div className="s01i glass" style={{ display:"inline-block",padding:"10px 28px",borderRadius:999,marginBottom:32,marginTop:8 }}>
+          <span style={{ color:"#64748b",fontWeight:600,fontSize:"0.95rem" }}>دراسة حالة — Entreprise Portuaire d'Oran (EPO)</span>
         </div>
-
-        {/* Info grid */}
-        <div className="reveal-up" style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap", marginTop: 24 }}>
-          {[
-            { label: "إعداد الطالب", value: "ماضي محمد الهادي" },
-            { label: "المؤسسة", value: "EPO — ميناء وهران" },
-            { label: "السنة الجامعية", value: "2025 / 2026" },
-          ].map((item) => (
-            <div key={item.label} className="glass-card hover-lift" style={{ padding: "16px 24px", textAlign: "center", minWidth: 160 }}>
-              <div style={{ fontSize: "0.65rem", letterSpacing: "0.1em", color: "#94a3b8", fontWeight: 600, fontFamily: "'Inter', sans-serif", marginBottom: 4, textTransform: "uppercase" }}>
-                {item.label}
-              </div>
-              <div style={{ fontWeight: 700, color: "#1e293b", fontSize: "0.95rem" }}>{item.value}</div>
+        <div className="s01i" style={{ display:"flex",gap:14,justifyContent:"center",flexWrap:"wrap" }}>
+          {[{label:"إعداد الطالب",value:"ماضي محمد الهادي"},{label:"مؤسسة الدراسة",value:"EPO — ميناء وهران"},{label:"السنة الجامعية",value:"2025 / 2026"}].map(c=>(
+            <div key={c.label} className="glass lift" style={{ padding:"16px 22px",borderRadius:16,textAlign:"center",minWidth:165 }}>
+              <div style={{ fontSize:"0.62rem",fontWeight:700,letterSpacing:"0.1em",color:"#94a3b8",fontFamily:"'Inter',sans-serif",textTransform:"uppercase",marginBottom:5 }}>{c.label}</div>
+              <div style={{ fontWeight:700,color:"#1e293b",fontSize:"0.92rem" }}>{c.value}</div>
             </div>
           ))}
         </div>
-      </div>
-    </Section>
+      </SW>
+    </div>
   );
 }
 
-// Slide 2 — Introduction
-function Slide2() {
+function S02() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.from(".s02l",{ x:-50,opacity:0,duration:0.9,ease:"power4.out",delay:0.1 });
+      gsap.from(".s02r",{ x:50,opacity:0,duration:0.9,ease:"power4.out",delay:0.25 });
+    }, ref);
+    return () => ctx.revert();
+  }, []);
   return (
-    <Section id="slide-2" bg="from-white to-sky-50" orbVariant={1}>
-      <div className="slide-content">
-        <span className="section-badge">02 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-teal">إطار الدراسة</span>
-        </div>
-        <h2 className="reveal-up gradient-text-blue" style={{ fontSize: "clamp(1.5rem, 3.5vw, 2.4rem)", fontWeight: 800, marginBottom: 24 }}>
-          تقديم
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 28 }} />
-
-        <div className="reveal-up glass-card" style={{ padding: "32px 36px", maxWidth: 760 }}>
-          <p style={{ fontSize: "clamp(0.95rem, 2vw, 1.12rem)", lineHeight: 2, color: "#334155", fontWeight: 400 }}>
-            في ظل التحولات الاقتصادية المتسارعة وتزايد حدة المنافسة، أصبحت المؤسسات الاقتصادية تواجه تحديات متزايدة تهدد استمراريتها، وباتت قدرتها على البقاء وتحقيق أهدافها مرهونة بكفاءة أدائها المالي.
-          </p>
-          <div style={{ marginTop: 20, padding: "16px 20px", background: "linear-gradient(135deg, rgba(14,165,233,0.06), rgba(139,92,246,0.06))", borderRadius: 12, borderRight: "3px solid #0ea5e9" }}>
-            <p style={{ fontSize: "1rem", lineHeight: 1.8, color: "#475569", fontWeight: 500 }}>
-              ومن هنا برزت الحاجة إلى <strong style={{ color: "#0284c7" }}>التدقيق الداخلي</strong> كأداة محورية لتعزيز الحوكمة، وحماية أصول المؤسسة، وتقييم نظام الرقابة الداخلية.
-            </p>
+    <div ref={ref} className="slide bg-pearl">
+      <Orbs v={1}/><Floaters v={1}/>
+      <div className="dot-grid" style={{ position:"absolute",inset:0,opacity:0.6 }}/>
+      <SW>
+        <div style={{ display:"flex",gap:60,alignItems:"center",flexWrap:"wrap" }}>
+          <div className="s02l" style={{ flex:"1 1 300px" }}>
+            <span className="chip chip-teal" style={{ marginBottom:16,display:"inline-flex" }}>إطار الدراسة</span>
+            <h2 className="gt-ocean" style={{ fontSize:"clamp(1.6rem,3.5vw,2.6rem)",fontWeight:900,lineHeight:1.25,marginBottom:20 }}>تقديم</h2>
+            <div className="accent accent-teal" style={{ marginBottom:24 }}/>
+            <p style={{ color:"#475569",lineHeight:2,fontSize:"0.97rem" }}>في ظل التحولات الاقتصادية المتسارعة وتزايد حدة المنافسة، أصبحت المؤسسات تواجه تحديات متزايدة تهدد استمراريتها.</p>
+            <div className="glass" style={{ marginTop:20,padding:"18px 22px",borderRadius:14,borderRight:"3px solid #0ea5e9" }}>
+              <p style={{ color:"#334155",lineHeight:1.85,fontSize:"0.93rem",fontWeight:500 }}>ومن هنا برزت الحاجة إلى <strong style={{ color:"#0284c7" }}>التدقيق الداخلي</strong> كأداة محورية لتعزيز الحوكمة وحماية أصول المؤسسة وتقييم نظام الرقابة الداخلية.</p>
+            </div>
+          </div>
+          <div className="s02r" style={{ flex:"1 1 220px",display:"flex",justifyContent:"center" }}>
+            <div className="anim-float" style={{ position:"relative" }}>
+              <div style={{ width:210,height:210,borderRadius:"50%",background:"linear-gradient(135deg,rgba(14,165,233,0.1),rgba(139,92,246,0.1))",display:"flex",alignItems:"center",justifyContent:"center",border:"2px solid rgba(255,255,255,0.8)",boxShadow:"0 20px 60px rgba(14,165,233,0.1)" }}>
+                <div style={{ width:150,height:150,borderRadius:"50%",background:"linear-gradient(135deg,rgba(14,165,233,0.15),rgba(139,92,246,0.12))",display:"flex",alignItems:"center",justifyContent:"center",border:"2px solid rgba(255,255,255,0.9)" }}>
+                  <svg width="68" height="68" viewBox="0 0 68 68" fill="none">
+                    <rect x="7" y="27" width="54" height="34" rx="6" stroke="#0ea5e9" strokeWidth="2.5" fill="rgba(14,165,233,0.06)"/>
+                    <path d="M19 27V21C19 15.5 24 11 34 11C44 11 49 15.5 49 21V27" stroke="#0ea5e9" strokeWidth="2.5" strokeLinecap="round"/>
+                    <circle cx="34" cy="44" r="6" fill="#0ea5e9" opacity="0.7"/>
+                    <path d="M34 44V51" stroke="#0ea5e9" strokeWidth="2.5" strokeLinecap="round"/>
+                  </svg>
+                </div>
+              </div>
+              <div className="anim-spin" style={{ position:"absolute",inset:-20,borderRadius:"50%",border:"1.5px dashed rgba(14,165,233,0.2)" }}/>
+            </div>
           </div>
         </div>
-      </div>
-    </Section>
+      </SW>
+    </div>
   );
 }
 
-// Slide 3 — Importance
-function Slide3() {
-  const points = [
-    { icon: "🔍", text: "التدقيق الداخلي آلية أساسية في كشف حالات الغش والتلاعب وتعزيز الشفافية في التقارير المالية." },
-    { icon: "🛡️", text: "يمثّل أداة رقابية تضمن الالتزام بالسياسات والأنظمة المعتمدة داخل المؤسسة." },
-    { icon: "📊", text: "يساهم في تقييم فعالية نظام الرقابة الداخلية وتقليص المخاطر." },
-    { icon: "💡", text: "التوصيات الصادرة عن المدقق الداخلي تخلق قيمة مضافة وتدعم تحقيق الأهداف الاستراتيجية." },
-    { icon: "📈", text: "الأداء المالي مؤشر حيوي لقياس كفاءة المؤسسة في بلوغ أهدافها." },
-  ];
-  return (
-    <Section id="slide-3" bg="from-violet-50 via-white to-sky-50" orbVariant={2}>
-      <div className="slide-content">
-        <span className="section-badge">03 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-purple">أهمية الموضوع</span>
-        </div>
-        <h2 className="reveal-up gradient-text-purple" style={{ fontSize: "clamp(1.5rem, 3.5vw, 2.4rem)", fontWeight: 800, marginBottom: 24 }}>
-          لماذا التدقيق الداخلي؟
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 28, background: "linear-gradient(90deg, #7c3aed, #ec4899)" }} />
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 14, maxWidth: 780 }}>
-          {points.map((p, i) => (
-            <div key={i} className="reveal-up glass-card-darker hover-lift" style={{ padding: "18px 22px", display: "flex", alignItems: "flex-start", gap: 16, animationDelay: `${i * 0.1}s` }}>
-              <div style={{ fontSize: "1.5rem", flexShrink: 0, marginTop: 2 }}>{p.icon}</div>
-              <p style={{ color: "#334155", lineHeight: 1.75, fontSize: "0.95rem" }}>{p.text}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-// Slide 4 — Outline
-function Slide4() {
+function S03() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => { gsap.from(".s03c",{ y:40,opacity:0,duration:0.75,stagger:0.1,ease:"back.out(1.4)",delay:0.1 }); }, ref);
+    return () => ctx.revert();
+  }, []);
   const items = [
-    "المقدمة العامة (الإشكالية، الأسئلة الفرعية، الفرضيات)",
-    "هيكل الدراسة",
-    "ملخص الفصل الأول: الإطار النظري للتدقيق الداخلي",
-    "ملخص الفصل الثاني: الأداء المالي في المؤسسات الاقتصادية",
-    "منهجية الدراسة الميدانية",
-    "تقديم مؤسسة ميناء وهران",
-    "أهم النتائج المتوصل إليها",
-    "اختبار صحة الفرضيات",
-    "الخاتمة",
-    "معوقات الدراسة وآفاق البحث المستقبلية",
+    { icon:"🔍",text:"آلية أساسية في كشف حالات الغش والتلاعب وتعزيز الشفافية في التقارير المالية.",color:"#0ea5e9" },
+    { icon:"🛡️",text:"أداة رقابية تضمن الالتزام بالسياسات والأنظمة المعتمدة داخل المؤسسة.",color:"#7c3aed" },
+    { icon:"📊",text:"يساهم في تقييم فعالية نظام الرقابة الداخلية وتقليص المخاطر.",color:"#14b8a6" },
+    { icon:"💡",text:"التوصيات الصادرة عن المدقق الداخلي تخلق قيمة مضافة وتدعم الأهداف الاستراتيجية.",color:"#f59e0b" },
+    { icon:"📈",text:"الأداء المالي مؤشر حيوي لقياس كفاءة المؤسسة في بلوغ أهدافها.",color:"#e11d48" },
   ];
   return (
-    <Section id="slide-4" bg="from-sky-50 via-white to-cyan-50" orbVariant={3} showGrid>
-      <div className="slide-content">
-        <span className="section-badge">04 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-blue">خطة العرض</span>
-        </div>
-        <h2 className="reveal-up gradient-text-blue" style={{ fontSize: "clamp(1.5rem, 3.5vw, 2.4rem)", fontWeight: 800, marginBottom: 24 }}>
-          محاور العرض
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 28 }} />
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12, maxWidth: 900 }}>
-          {items.map((item, i) => (
-            <div key={i} className="reveal-up glass-card hover-lift" style={{ padding: "16px 20px", display: "flex", alignItems: "center", gap: 14 }}>
-              <div
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 10,
-                  background: "linear-gradient(135deg, #0ea5e9, #7c3aed)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                  fontSize: "0.7rem",
-                  fontWeight: 800,
-                  color: "white",
-                  fontFamily: "'Inter', sans-serif",
-                }}
-              >
-                {String(i + 1).padStart(2, "0")}
-              </div>
-              <span style={{ fontSize: "0.88rem", color: "#334155", lineHeight: 1.5 }}>{item}</span>
+    <div ref={ref} className="slide bg-lavender">
+      <Orbs v={2}/><Floaters v={2}/>
+      <SW>
+        <span className="chip chip-purple" style={{ marginBottom:16,display:"inline-flex" }}>أهمية الموضوع</span>
+        <h2 className="gt-purple" style={{ fontSize:"clamp(1.6rem,3.5vw,2.6rem)",fontWeight:900,marginBottom:10 }}>لماذا التدقيق الداخلي؟</h2>
+        <div className="accent accent-purple" style={{ marginBottom:32 }}/>
+        <div style={{ display:"flex",flexDirection:"column",gap:12,maxWidth:780 }}>
+          {items.map((it,i)=>(
+            <div key={i} className="s03c glass lift" style={{ padding:"16px 22px",borderRadius:14,display:"flex",alignItems:"center",gap:16 }}>
+              <div style={{ width:44,height:44,borderRadius:12,background:`${it.color}18`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:"1.3rem",flexShrink:0,border:`1px solid ${it.color}22` }}>{it.icon}</div>
+              <p style={{ color:"#334155",lineHeight:1.7,fontSize:"0.93rem" }}>{it.text}</p>
+              <div style={{ width:3,height:36,background:it.color,borderRadius:999,flexShrink:0,opacity:0.6 }}/>
             </div>
           ))}
         </div>
-      </div>
-    </Section>
+      </SW>
+    </div>
   );
 }
 
-// Slide 5 — Introduction / Problem
-function Slide5() {
+function S04() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => { gsap.from(".s04i",{ scale:0.88,opacity:0,duration:0.6,stagger:0.08,ease:"back.out(1.6)",delay:0.1 }); }, ref);
+    return () => ctx.revert();
+  }, []);
+  const items = ["المقدمة العامة","هيكل الدراسة","ملخص الفصل الأول","ملخص الفصل الثاني","منهجية الدراسة الميدانية","تقديم مؤسسة ميناء وهران","أهم النتائج","اختبار صحة الفرضيات","الخاتمة","معوقات الدراسة وآفاق البحث"];
+  const cols = ["#0ea5e9","#7c3aed","#14b8a6","#f59e0b","#e11d48","#0ea5e9","#7c3aed","#14b8a6","#f59e0b","#e11d48"];
   return (
-    <Section id="slide-5" bg="from-white via-sky-50 to-violet-50" orbVariant={0}>
-      <div className="slide-content">
-        <span className="section-badge">05 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-blue">المقدمة</span>
-        </div>
-        <h2 className="reveal-up gradient-text-blue" style={{ fontSize: "clamp(1.5rem, 3.5vw, 2.4rem)", fontWeight: 800, marginBottom: 24 }}>
-          التمهيد والإشكالية
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 28 }} />
-
-        <div style={{ maxWidth: 800, display: "flex", flexDirection: "column", gap: 20 }}>
-          <div className="reveal-up glass-card" style={{ padding: "28px 32px" }}>
-            <h3 style={{ fontWeight: 700, color: "#0284c7", marginBottom: 12, fontSize: "1rem" }}>التمهيد</h3>
-            <p style={{ lineHeight: 2, color: "#475569", fontSize: "0.95rem" }}>
-              تُعد المؤسسة نواة النشاط الاقتصادي، ومع تسارع التحولات في بيئة الأعمال والانتقال نحو اقتصاد قائم على المنافسة، أصبحت المؤسسات تواجه تحديات تهدد استمراريتها.
-            </p>
-          </div>
-
-          <div className="reveal-up glass-card" style={{ padding: "28px 32px", background: "linear-gradient(135deg, rgba(14,165,233,0.08), rgba(139,92,246,0.08))" }}>
-            <h3 style={{ fontWeight: 800, color: "#7c3aed", marginBottom: 16, fontSize: "1.05rem" }}>
-              ⚡ الإشكالية الرئيسية
-            </h3>
-            <div style={{ background: "rgba(255,255,255,0.8)", borderRadius: 12, padding: "20px 24px", borderRight: "4px solid #0ea5e9" }}>
-              <p style={{ fontSize: "1.05rem", fontWeight: 600, color: "#1e293b", lineHeight: 1.8, fontStyle: "italic" }}>
-                «هل يساهم التدقيق الداخلي في تحسين الأداء المالي في المؤسسة الاقتصادية؟»
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-// Slide 6 — Sub-questions
-function Slide6() {
-  const questions = [
-    "ما المقصود بالتدقيق الداخلي؟",
-    "ما المقصود بالأداء المالي؟",
-    "ما طبيعة العلاقة بين التدقيق الداخلي والأداء المالي في المؤسسة؟",
-    "كيف يؤثر التدقيق الداخلي على الأداء المالي في مؤسسة ميناء وهران؟",
-  ];
-  return (
-    <Section id="slide-6" bg="from-cyan-50 via-white to-sky-50" orbVariant={1}>
-      <div className="slide-content">
-        <span className="section-badge">06 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-teal">الأسئلة الفرعية</span>
-        </div>
-        <h2 className="reveal-up gradient-text-blue" style={{ fontSize: "clamp(1.5rem, 3.5vw, 2.4rem)", fontWeight: 800, marginBottom: 24 }}>
-          تساؤلات الدراسة
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 36 }} />
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 780 }}>
-          {questions.map((q, i) => (
-            <div key={i} className="reveal-up glass-card hover-lift" style={{ padding: "22px 28px", display: "flex", alignItems: "center", gap: 20 }}>
-              <div
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: "50%",
-                  background: "linear-gradient(135deg, #0ea5e9, #22d3ee)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                  boxShadow: "0 4px 12px rgba(14,165,233,0.25)",
-                }}
-              >
-                <span style={{ fontWeight: 800, color: "white", fontSize: "0.9rem", fontFamily: "'Inter', sans-serif" }}>
-                  {String.fromCharCode(0x30 + i + 1)}
-                </span>
-              </div>
-              <p style={{ color: "#334155", lineHeight: 1.7, fontSize: "0.98rem", fontWeight: 500 }}>
-                {q}
-              </p>
+    <div ref={ref} className="slide bg-sky">
+      <div className="grid-lines" style={{ position:"absolute",inset:0,opacity:0.55 }}/>
+      <Orbs v={3}/>
+      <SW style={{ textAlign:"center" }}>
+        <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>خطة العرض</span>
+        <h2 className="gt-blue" style={{ fontSize:"clamp(1.6rem,3.5vw,2.6rem)",fontWeight:900,marginBottom:10 }}>محاور العرض</h2>
+        <div className="accent accent-blue" style={{ margin:"0 auto 32px" }}/>
+        <div style={{ display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(220px,1fr))",gap:12,maxWidth:900,margin:"0 auto",textAlign:"right" }}>
+          {items.map((it,i)=>(
+            <div key={i} className="s04i glass lift" style={{ padding:"16px 18px",borderRadius:14,display:"flex",alignItems:"center",gap:12 }}>
+              <div style={{ width:32,height:32,borderRadius:10,background:cols[i],display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,fontSize:"0.72rem",fontWeight:800,color:"white",fontFamily:"'Inter',sans-serif" }}>{String(i+1).padStart(2,"0")}</div>
+              <span style={{ color:"#334155",fontSize:"0.86rem",lineHeight:1.4,fontWeight:500 }}>{it}</span>
             </div>
           ))}
         </div>
-      </div>
-    </Section>
+      </SW>
+    </div>
   );
 }
 
-// Slide 7 — Hypotheses
-function Slide7() {
-  const hyps = [
-    "يساهم التدقيق الداخلي في تعزيز فعالية نظام الرقابة الداخلية داخل المؤسسة.",
-    "يساهم التدقيق الداخلي في تقليص الأخطاء والتجاوزات المالية.",
-    "يساهم التدقيق الداخلي في ترشيد التكاليف وتحسين استخدام الموارد.",
-    "يساهم التدقيق الداخلي في تحسين جودة المعلومات المالية واتخاذ القرارات.",
-  ];
+function S05() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => { gsap.from(".s05i",{ y:30,opacity:0,duration:0.9,stagger:0.15,ease:"power3.out",delay:0.1 }); }, ref);
+    return () => ctx.revert();
+  }, []);
   return (
-    <Section id="slide-7" bg="from-violet-50 via-white to-purple-50" orbVariant={2}>
-      <div className="slide-content">
-        <span className="section-badge">07 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-purple">فرضيات الدراسة</span>
+    <div ref={ref} className="slide bg-ice">
+      <Orbs v={0}/><div className="dot-grid" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
+      <SW style={{ maxWidth:820 }}>
+        <span className="s05i chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>المقدمة</span>
+        <h2 className="s05i gt-blue" style={{ fontSize:"clamp(1.6rem,3.5vw,2.6rem)",fontWeight:900,marginBottom:10 }}>التمهيد والإشكالية</h2>
+        <div className="s05i accent accent-blue" style={{ marginBottom:28 }}/>
+        <div className="s05i glass" style={{ padding:"28px 32px",borderRadius:18,marginBottom:20 }}>
+          <p style={{ color:"#475569",lineHeight:2,fontSize:"0.97rem" }}>تُعد المؤسسة نواة النشاط الاقتصادي. وقد أبرزت الأزمات المالية والفضائح التي شهدها الاقتصاد العالمي مواطن الضعف في أنظمة الرقابة، مما جعل <strong style={{ color:"#0284c7" }}>التدقيق الداخلي</strong> ضرورة لتعزيز الحوكمة.</p>
         </div>
-        <h2 className="reveal-up gradient-text-purple" style={{ fontSize: "clamp(1.5rem, 3.5vw, 2.4rem)", fontWeight: 800, marginBottom: 24 }}>
-          الفرضيات
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 24, background: "linear-gradient(90deg, #7c3aed, #ec4899)" }} />
-
-        {/* Main hypothesis */}
-        <div className="reveal-up glass-card" style={{ padding: "20px 24px", marginBottom: 20, maxWidth: 800, background: "linear-gradient(135deg, rgba(124,58,237,0.06), rgba(236,72,153,0.04))" }}>
-          <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#7c3aed", letterSpacing: "0.1em", marginBottom: 8, fontFamily: "'Inter', sans-serif" }}>
-            الفرضية الرئيسية
-          </div>
-          <p style={{ fontWeight: 700, color: "#1e293b", fontSize: "1rem", lineHeight: 1.7 }}>
-            يساهم التدقيق الداخلي في تحسين الأداء المالي في المؤسسة الاقتصادية.
-          </p>
+        <div className="s05i" style={{ background:"linear-gradient(135deg,rgba(14,165,233,0.07),rgba(139,92,246,0.07))",borderRadius:18,padding:"28px 32px",borderRight:"5px solid",borderImage:"linear-gradient(180deg,#0ea5e9,#a78bfa) 1" }}>
+          <div style={{ fontSize:"0.65rem",fontWeight:700,color:"#7c3aed",letterSpacing:"0.2em",fontFamily:"'Inter',sans-serif",marginBottom:12,textTransform:"uppercase" }}>⚡ الإشكالية الرئيسية</div>
+          <p style={{ fontSize:"1.15rem",fontWeight:700,color:"#1e293b",lineHeight:1.7,fontStyle:"italic" }}>«هل يساهم التدقيق الداخلي في تحسين الأداء المالي في المؤسسة الاقتصادية؟»</p>
         </div>
+      </SW>
+    </div>
+  );
+}
 
-        {/* Sub-hypotheses */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 800 }}>
-          {hyps.map((h, i) => (
-            <div key={i} className="reveal-up hypothesis-card" style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
-              <div
-                style={{
-                  width: 24,
-                  height: 24,
-                  borderRadius: "50%",
-                  background: "linear-gradient(135deg, #a78bfa, #7c3aed)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                  fontSize: "0.65rem",
-                  fontWeight: 700,
-                  color: "white",
-                  fontFamily: "'Inter', sans-serif",
-                  marginTop: 2,
-                }}
-              >
-                {i + 1}
+function S06() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => { gsap.from(".s06q",{ x:50,opacity:0,duration:0.75,stagger:0.14,ease:"power3.out",delay:0.1 }); }, ref);
+    return () => ctx.revert();
+  }, []);
+  const qs = ["ما المقصود بالتدقيق الداخلي؟","ما المقصود بالأداء المالي؟","ما طبيعة العلاقة بين التدقيق الداخلي والأداء المالي في المؤسسة؟","كيف يؤثر التدقيق الداخلي على الأداء المالي في مؤسسة ميناء وهران؟"];
+  return (
+    <div ref={ref} className="slide bg-mint">
+      <Orbs v={1}/>
+      <SW>
+        <span className="chip chip-teal" style={{ marginBottom:16,display:"inline-flex" }}>الأسئلة الفرعية</span>
+        <h2 className="gt-ocean" style={{ fontSize:"clamp(1.6rem,3.5vw,2.6rem)",fontWeight:900,marginBottom:10 }}>تساؤلات الدراسة</h2>
+        <div className="accent accent-teal" style={{ marginBottom:36 }}/>
+        <div style={{ display:"flex",flexDirection:"column",gap:18,maxWidth:800 }}>
+          {qs.map((q,i)=>(
+            <div key={i} className="s06q glass lift" style={{ padding:"22px 28px",borderRadius:16,display:"flex",alignItems:"center",gap:20 }}>
+              <div style={{ width:52,height:52,borderRadius:"50%",background:"linear-gradient(135deg,#0ea5e9,#14b8a6)",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,boxShadow:"0 6px 16px rgba(14,165,233,0.28)" }}>
+                <span style={{ fontWeight:900,color:"white",fontSize:"1.1rem" }}>{"١٢٣٤"[i]}</span>
               </div>
-              <p style={{ color: "#475569", lineHeight: 1.7, fontSize: "0.92rem" }}>{h}</p>
+              <p style={{ color:"#1e293b",lineHeight:1.7,fontSize:"1rem",fontWeight:600 }}>{q}</p>
             </div>
           ))}
         </div>
-      </div>
-    </Section>
+      </SW>
+    </div>
   );
 }
 
-// Slide 8 — Structure Ch1
-function Slide8() {
+function S07() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.from(".s07m",{ scale:0.9,opacity:0,duration:0.8,ease:"back.out(1.4)",delay:0.1 });
+      gsap.from(".s07s",{ y:30,opacity:0,duration:0.7,stagger:0.1,ease:"power3.out",delay:0.4 });
+    }, ref);
+    return () => ctx.revert();
+  }, []);
+  const subs = ["يساهم التدقيق الداخلي في تعزيز فعالية نظام الرقابة الداخلية داخل المؤسسة.","يساهم التدقيق الداخلي في تقليص الأخطاء والتجاوزات المالية.","يساهم التدقيق الداخلي في ترشيد التكاليف وتحسين استخدام الموارد.","يساهم التدقيق الداخلي في تحسين جودة المعلومات المالية واتخاذ القرارات."];
   return (
-    <Section id="slide-8" bg="from-sky-50 via-white to-cyan-50" orbVariant={3} showGrid>
-      <div className="slide-content">
-        <span className="section-badge">08 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-blue">هيكل الدراسة</span>
-        </div>
-        <h2 className="reveal-up gradient-text-blue" style={{ fontSize: "clamp(1.4rem, 3.5vw, 2.2rem)", fontWeight: 800, marginBottom: 8 }}>
-          الفصل الأول
-        </h2>
-        <p className="reveal-up" style={{ color: "#64748b", fontWeight: 600, marginBottom: 24, fontSize: "1.05rem" }}>
-          الإطار النظري للتدقيق الداخلي
-        </p>
-        <div className="accent-line reveal-up" style={{ marginBottom: 32 }} />
-
-        <div style={{ display: "flex", gap: 20, flexWrap: "wrap", maxWidth: 860 }}>
-          {[
-            { num: "01", title: "المبحث الأول", sub: "ماهية التدقيق الداخلي", color: "#0ea5e9" },
-            { num: "02", title: "المبحث الثاني", sub: "خدمات ومعايير وأدوات التدقيق الداخلي", color: "#7c3aed" },
-            { num: "03", title: "المبحث الثالث", sub: "مراحل سير مهنة التدقيق الداخلي", color: "#10b981" },
-          ].map((item) => (
-            <div key={item.num} className="reveal-up glass-card hover-lift" style={{ flex: "1 1 220px", padding: "28px 24px" }}>
-              <div style={{ fontSize: "2.5rem", fontWeight: 900, color: item.color, opacity: 0.15, fontFamily: "'Inter', sans-serif", lineHeight: 1, marginBottom: 8 }}>
-                {item.num}
-              </div>
-              <div style={{ fontWeight: 700, color: "#1e293b", marginBottom: 6 }}>{item.title}</div>
-              <div style={{ color: "#64748b", fontSize: "0.9rem", lineHeight: 1.6 }}>{item.sub}</div>
-              <div style={{ marginTop: 16, width: 36, height: 3, background: item.color, borderRadius: 999 }} />
-            </div>
-          ))}
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-// Slide 9 — Structure Ch2 & Ch3
-function Slide9() {
-  return (
-    <Section id="slide-9" bg="from-white via-violet-50 to-sky-50" orbVariant={0}>
-      <div className="slide-content">
-        <span className="section-badge">09 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-blue">هيكل الدراسة</span>
-        </div>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 24, maxWidth: 860 }}>
-          {/* Chapter 2 */}
-          <div className="reveal-up glass-card" style={{ padding: "28px 32px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 16 }}>
-              <div style={{ width: 40, height: 40, borderRadius: 12, background: "linear-gradient(135deg, #0ea5e9, #22d3ee)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <span style={{ color: "white", fontWeight: 800, fontSize: "0.85rem", fontFamily: "'Inter', sans-serif" }}>02</span>
-              </div>
-              <div>
-                <div style={{ fontWeight: 800, color: "#1e293b", fontSize: "1rem" }}>الفصل الثاني</div>
-                <div style={{ color: "#64748b", fontSize: "0.85rem" }}>الأداء المالي في المؤسسات الاقتصادية</div>
-              </div>
-            </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {["الإطار النظري للأداء المالي", "تقييم الأداء المالي", "مساهمة التدقيق الداخلي في تحسين الأداء المالي"].map((s) => (
-                <span key={s} className="chip chip-blue">{s}</span>
-              ))}
+    <div ref={ref} className="slide bg-lavender">
+      <Orbs v={2}/><Floaters v={2}/>
+      <SW>
+        <div style={{ display:"flex",gap:32,flexWrap:"wrap" }}>
+          <div style={{ flex:"0 0 auto",maxWidth:340 }}>
+            <span className="chip chip-purple" style={{ marginBottom:16,display:"inline-flex" }}>فرضيات الدراسة</span>
+            <h2 className="gt-purple" style={{ fontSize:"clamp(1.5rem,3vw,2.4rem)",fontWeight:900,marginBottom:10 }}>الفرضيات</h2>
+            <div className="accent accent-purple" style={{ marginBottom:24 }}/>
+            <div className="s07m glass" style={{ padding:"24px",borderRadius:16,background:"linear-gradient(135deg,rgba(124,58,237,0.07),rgba(236,72,153,0.05))" }}>
+              <div style={{ fontSize:"0.62rem",fontWeight:700,color:"#7c3aed",letterSpacing:"0.1em",fontFamily:"'Inter',sans-serif",marginBottom:10,textTransform:"uppercase" }}>الفرضية الرئيسية</div>
+              <p style={{ fontWeight:700,color:"#1e293b",lineHeight:1.7,fontSize:"0.97rem" }}>يساهم التدقيق الداخلي في تحسين الأداء المالي في المؤسسة الاقتصادية.</p>
             </div>
           </div>
-
-          {/* Chapter 3 */}
-          <div className="reveal-up glass-card" style={{ padding: "28px 32px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 16 }}>
-              <div style={{ width: 40, height: 40, borderRadius: 12, background: "linear-gradient(135deg, #7c3aed, #a78bfa)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <span style={{ color: "white", fontWeight: 800, fontSize: "0.85rem", fontFamily: "'Inter', sans-serif" }}>03</span>
-              </div>
-              <div>
-                <div style={{ fontWeight: 800, color: "#1e293b", fontSize: "1rem" }}>الفصل الثالث</div>
-                <div style={{ color: "#64748b", fontSize: "0.85rem" }}>دراسة ميدانية بمؤسسة ميناء وهران</div>
-              </div>
-            </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {["تقديم عام للمؤسسة", "منهجية الدراسة وعرض نتائج المقابلة", "مناقشة وتحليل النتائج"].map((s) => (
-                <span key={s} className="chip chip-purple">{s}</span>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-// Slide 10 — Ch1 Summary
-function Slide10() {
-  return (
-    <Section id="slide-10" bg="from-sky-50 via-white to-violet-50" orbVariant={1}>
-      <div className="slide-content">
-        <span className="section-badge">10 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-blue">ملخص الفصل الأول</span>
-        </div>
-        <h2 className="reveal-up gradient-text-blue" style={{ fontSize: "clamp(1.4rem, 3vw, 2.1rem)", fontWeight: 800, marginBottom: 24 }}>
-          الإطار النظري للتدقيق الداخلي
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 28 }} />
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 16, maxWidth: 880 }}>
-          {[
-            { icon: "📅", title: "النشأة والتطور", desc: "يعود تطوره إلى الأزمة الاقتصادية لسنة 1929" },
-            { icon: "🎯", title: "المفهوم", desc: "نشاط مستقل وموضوعي تنشئه الإدارة لتقييم العمليات داخل المؤسسة" },
-            { icon: "✅", title: "الخدمات", desc: "خدمات تأكيدية واستشارية" },
-            { icon: "📋", title: "المعايير", desc: "المعايير الدولية الصادرة عن معهد المدققين الداخليين (IIA)" },
-            { icon: "🔧", title: "الأدوات", desc: "مصفوفة المخاطر وقوائم الاستقصاء" },
-            { icon: "⚙️", title: "المراحل", desc: "التخطيط، التنفيذ، إعداد التقرير ومتابعة التوصيات" },
-          ].map((item) => (
-            <div key={item.title} className="reveal-up glass-card-darker hover-lift" style={{ padding: "22px 20px" }}>
-              <div style={{ fontSize: "1.6rem", marginBottom: 10 }}>{item.icon}</div>
-              <div style={{ fontWeight: 700, color: "#0284c7", marginBottom: 6, fontSize: "0.95rem" }}>{item.title}</div>
-              <p style={{ color: "#475569", fontSize: "0.88rem", lineHeight: 1.65 }}>{item.desc}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-// Slide 11 — Ch1 Summary Continued
-function Slide11() {
-  return (
-    <Section id="slide-11" bg="from-white via-sky-50 to-cyan-50" orbVariant={3}>
-      <div className="slide-content">
-        <span className="section-badge">11 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-blue">ملخص الفصل الأول — تابع</span>
-        </div>
-
-        {/* Three phases */}
-        <div className="reveal-up glass-card" style={{ padding: "32px", maxWidth: 780, marginBottom: 24 }}>
-          <h3 style={{ fontWeight: 800, color: "#1e293b", marginBottom: 20, fontSize: "1.05rem" }}>مراحل عملية التدقيق الثلاث</h3>
-          <div style={{ display: "flex", gap: 0, position: "relative" }}>
-            {[
-              { step: "01", label: "التخطيط", color: "#0ea5e9" },
-              { step: "02", label: "التنفيذ", color: "#7c3aed" },
-              { step: "03", label: "إعداد التقرير ومتابعة التوصيات", color: "#10b981" },
-            ].map((s, i) => (
-              <div key={i} style={{ flex: 1, textAlign: "center", position: "relative" }}>
-                <div
-                  style={{
-                    width: 56,
-                    height: 56,
-                    borderRadius: "50%",
-                    background: s.color,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    margin: "0 auto 12px",
-                    boxShadow: `0 4px 16px ${s.color}40`,
-                    fontWeight: 800,
-                    color: "white",
-                    fontSize: "1rem",
-                    fontFamily: "'Inter', sans-serif",
-                  }}
-                >
-                  {s.step}
-                </div>
-                {i < 2 && (
-                  <div
-                    style={{
-                      position: "absolute",
-                      top: 28,
-                      right: "-20%",
-                      width: "40%",
-                      height: 2,
-                      background: "linear-gradient(90deg, #cbd5e1, #94a3b8)",
-                    }}
-                  />
-                )}
-                <div style={{ fontSize: "0.88rem", fontWeight: 600, color: "#334155" }}>{s.label}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Conclusion */}
-        <div className="reveal-up glass-card" style={{ padding: "24px 28px", maxWidth: 780, background: "linear-gradient(135deg, rgba(14,165,233,0.06), rgba(139,92,246,0.06))" }}>
-          <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#0284c7", letterSpacing: "0.1em", marginBottom: 10, fontFamily: "'Inter', sans-serif" }}>
-            الخلاصة
-          </div>
-          <p style={{ color: "#334155", lineHeight: 1.85, fontSize: "0.95rem" }}>
-            التدقيق الداخلي وظيفة محورية مستقلة، يمارسها مدقق مؤهل وفق منهجية علمية، تُعدّ أداة أساسية لحماية أصول المؤسسة، وتعزيز كفاءة الأداء، ودعم نظام الرقابة الداخلية.
-          </p>
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-// Slide 12 — Ch2 Summary
-function Slide12() {
-  const indicators = ["مؤشرات السيولة", "مؤشرات المردودية (ROA – ROE)", "مؤشرات النشاط", "مؤشرات المديونية", "المعايير المعتمدة في التقييم"];
-  return (
-    <Section id="slide-12" bg="from-purple-50 via-white to-violet-50" orbVariant={2}>
-      <div className="slide-content">
-        <span className="section-badge">12 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-purple">ملخص الفصل الثاني</span>
-        </div>
-        <h2 className="reveal-up gradient-text-purple" style={{ fontSize: "clamp(1.4rem, 3vw, 2.1rem)", fontWeight: 800, marginBottom: 24 }}>
-          الأداء المالي في المؤسسات الاقتصادية
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 28, background: "linear-gradient(90deg, #7c3aed, #ec4899)" }} />
-
-        <div style={{ maxWidth: 860, display: "flex", gap: 20, flexWrap: "wrap" }}>
-          <div className="reveal-up glass-card" style={{ flex: "1 1 300px", padding: "24px 28px" }}>
-            <h3 style={{ fontWeight: 700, color: "#7c3aed", marginBottom: 12, fontSize: "0.95rem" }}>مفهوم الأداء المالي</h3>
-            <p style={{ color: "#475569", lineHeight: 1.8, fontSize: "0.9rem" }}>
-              ترجمة كمية لمدى نجاح المؤسسة في تحقيق أهدافها من حيث الأهمية والخصائص.
-            </p>
-          </div>
-
-          <div className="reveal-up glass-card" style={{ flex: "1 1 300px", padding: "24px 28px" }}>
-            <h3 style={{ fontWeight: 700, color: "#0284c7", marginBottom: 14, fontSize: "0.95rem" }}>مؤشرات التقييم</h3>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {indicators.map((ind, i) => (
-                <div key={i} style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: i % 2 === 0 ? "#0ea5e9" : "#a78bfa", flexShrink: 0 }} />
-                  <span style={{ color: "#334155", fontSize: "0.88rem" }}>{ind}</span>
+          <div style={{ flex:"1 1 280px" }}>
+            <div style={{ fontSize:"0.65rem",fontWeight:700,color:"#94a3b8",letterSpacing:"0.15em",fontFamily:"'Inter',sans-serif",marginBottom:16,textTransform:"uppercase" }}>الفرضيات الفرعية</div>
+            <div style={{ display:"flex",flexDirection:"column",gap:12 }}>
+              {subs.map((s,i)=>(
+                <div key={i} className="s07s glass lift" style={{ padding:"16px 20px",borderRadius:14,display:"flex",gap:14,alignItems:"flex-start" }}>
+                  <div style={{ width:28,height:28,borderRadius:"50%",background:"linear-gradient(135deg,#a78bfa,#7c3aed)",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,fontSize:"0.8rem",fontWeight:700,color:"white" }}>{"١٢٣٤"[i]}</div>
+                  <p style={{ color:"#475569",lineHeight:1.65,fontSize:"0.9rem" }}>{s}</p>
                 </div>
               ))}
             </div>
           </div>
         </div>
-      </div>
-    </Section>
+      </SW>
+    </div>
   );
 }
 
-// Slide 13 — Ch2 Summary Continued
-function Slide13() {
-  const channels = [
-    { icon: "🛡️", text: "تعزيز الرقابة الداخلية", color: "#0ea5e9" },
-    { icon: "🔎", text: "الكشف المبكر عن الانحرافات", color: "#7c3aed" },
-    { icon: "💰", text: "ترشيد التكاليف", color: "#10b981" },
-    { icon: "📊", text: "تحسين جودة المعلومات المالية", color: "#f59e0b" },
+function S08() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => { gsap.from(".s08p",{ y:60,opacity:0,duration:0.8,stagger:0.15,ease:"back.out(1.6)",delay:0.15 }); }, ref);
+    return () => ctx.revert();
+  }, []);
+  return (
+    <div ref={ref} className="slide bg-sky">
+      <div className="grid-lines" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
+      <Orbs v={3}/>
+      <SW style={{ textAlign:"center" }}>
+        <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>هيكل الدراسة</span>
+        <h2 className="gt-blue" style={{ fontSize:"clamp(1.6rem,3.5vw,2.6rem)",fontWeight:900,marginBottom:6 }}>الفصل الأول</h2>
+        <p style={{ color:"#64748b",fontWeight:600,marginBottom:10,fontSize:"1.05rem" }}>الإطار النظري للتدقيق الداخلي</p>
+        <div className="accent accent-blue" style={{ margin:"0 auto 40px" }}/>
+        <div style={{ display:"flex",gap:20,justifyContent:"center",flexWrap:"wrap" }}>
+          {[
+            { num:"01",title:"المبحث الأول",sub:"ماهية التدقيق الداخلي",color:"#0ea5e9",icon:"🔍" },
+            { num:"02",title:"المبحث الثاني",sub:"خدمات ومعايير وأدوات التدقيق الداخلي",color:"#7c3aed",icon:"📋" },
+            { num:"03",title:"المبحث الثالث",sub:"مراحل سير مهنة التدقيق الداخلي",color:"#10b981",icon:"⚙️" },
+          ].map(p=>(
+            <div key={p.num} className="s08p glass lift" style={{ flex:"1 1 220px",maxWidth:280,padding:"32px 24px",borderRadius:20,textAlign:"right" }}>
+              <div style={{ fontWeight:900,color:p.color,opacity:0.15,fontFamily:"'Inter',sans-serif",fontSize:"4rem",lineHeight:1 }}>{p.num}</div>
+              <div style={{ fontSize:"2rem",margin:"8px 0 12px" }}>{p.icon}</div>
+              <div style={{ fontWeight:800,color:"#1e293b",marginBottom:8 }}>{p.title}</div>
+              <div style={{ color:"#64748b",fontSize:"0.86rem",lineHeight:1.6 }}>{p.sub}</div>
+              <div style={{ marginTop:16,width:40,height:3,background:p.color,borderRadius:999 }}/>
+            </div>
+          ))}
+        </div>
+      </SW>
+    </div>
+  );
+}
+
+function S09() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => { gsap.from(".s09c",{ x:-40,opacity:0,duration:0.8,stagger:0.2,ease:"power3.out",delay:0.1 }); }, ref);
+    return () => ctx.revert();
+  }, []);
+  return (
+    <div ref={ref} className="slide bg-pearl">
+      <Orbs v={0}/>
+      <SW>
+        <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>هيكل الدراسة</span>
+        <h2 className="gt-blue" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:10 }}>الفصلان الثاني والثالث</h2>
+        <div className="accent accent-blue" style={{ marginBottom:28 }}/>
+        <div style={{ display:"flex",flexDirection:"column",gap:20,maxWidth:860 }}>
+          {[
+            { num:"02",color:"#0ea5e9",title:"الفصل الثاني",sub:"الأداء المالي في المؤسسات الاقتصادية",chips:["الإطار النظري","تقييم الأداء المالي","مساهمة التدقيق في الأداء"],cc:"chip-blue" },
+            { num:"03",color:"#7c3aed",title:"الفصل الثالث",sub:"دراسة ميدانية بمؤسسة ميناء وهران",chips:["تقديم عام للمؤسسة","منهجية الدراسة وعرض النتائج","مناقشة وتحليل النتائج"],cc:"chip-purple" },
+          ].map(ch=>(
+            <div key={ch.num} className="s09c glass lift" style={{ padding:"26px 28px",borderRadius:18 }}>
+              <div style={{ display:"flex",alignItems:"center",gap:14,marginBottom:16 }}>
+                <div style={{ width:44,height:44,borderRadius:14,background:`linear-gradient(135deg,${ch.color},${ch.color}99)`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0 }}>
+                  <span style={{ color:"white",fontWeight:900,fontSize:"0.85rem",fontFamily:"'Inter',sans-serif" }}>{ch.num}</span>
+                </div>
+                <div>
+                  <div style={{ fontWeight:800,color:"#1e293b",fontSize:"1rem" }}>{ch.title}</div>
+                  <div style={{ color:"#64748b",fontSize:"0.83rem" }}>{ch.sub}</div>
+                </div>
+              </div>
+              <div style={{ display:"flex",flexWrap:"wrap",gap:8 }}>
+                {ch.chips.map(c=><span key={c} className={`chip ${ch.cc}`}>{c}</span>)}
+              </div>
+            </div>
+          ))}
+        </div>
+      </SW>
+    </div>
+  );
+}
+
+function S10() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => { gsap.from(".s10c",{ scale:0.88,opacity:0,duration:0.65,stagger:0.09,ease:"back.out(1.4)",delay:0.1 }); }, ref);
+    return () => ctx.revert();
+  }, []);
+  const cards = [
+    { icon:"📅",title:"النشأة",desc:"يعود تطوره إلى الأزمة الاقتصادية لسنة 1929",color:"#0ea5e9" },
+    { icon:"🎯",title:"المفهوم",desc:"نشاط مستقل وموضوعي تنشئه الإدارة لتقييم العمليات",color:"#7c3aed" },
+    { icon:"✅",title:"الخدمات",desc:"تأكيدية واستشارية",color:"#10b981" },
+    { icon:"📋",title:"المعايير",desc:"المعايير الدولية للمدققين الداخليين (IIA)",color:"#f59e0b" },
+    { icon:"🔧",title:"الأدوات",desc:"مصفوفة المخاطر وقوائم الاستقصاء",color:"#e11d48" },
+    { icon:"⚙️",title:"المراحل",desc:"التخطيط، التنفيذ، التقرير ومتابعة التوصيات",color:"#7c3aed" },
   ];
   return (
-    <Section id="slide-13" bg="from-violet-50 via-white to-sky-50" orbVariant={0}>
-      <div className="slide-content">
-        <span className="section-badge">13 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-purple">ملخص الفصل الثاني — تابع</span>
-        </div>
-        <h2 className="reveal-up" style={{ fontSize: "clamp(1.3rem, 3vw, 2rem)", fontWeight: 800, color: "#1e293b", marginBottom: 24 }}>
-          العلاقة التكاملية بين التدقيق الداخلي والأداء المالي
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 28 }} />
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16, maxWidth: 860 }}>
-          {channels.map((c, i) => (
-            <div key={i} className="reveal-up glass-card hover-lift" style={{ padding: "28px 20px", textAlign: "center" }}>
-              <div style={{ fontSize: "2.2rem", marginBottom: 12 }}>{c.icon}</div>
-              <div style={{ fontWeight: 700, color: c.color, fontSize: "0.92rem", lineHeight: 1.5 }}>{c.text}</div>
+    <div ref={ref} className="slide bg-sky">
+      <Orbs v={1}/>
+      <SW>
+        <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>ملخص الفصل الأول</span>
+        <h2 className="gt-blue" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:10 }}>الإطار النظري للتدقيق الداخلي</h2>
+        <div className="accent accent-blue" style={{ marginBottom:28 }}/>
+        <div style={{ display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(260px,1fr))",gap:14,maxWidth:880 }}>
+          {cards.map(c=>(
+            <div key={c.title} className="s10c glass-sm lift" style={{ padding:"22px 20px",borderRadius:16 }}>
+              <div style={{ fontSize:"1.7rem",marginBottom:10 }}>{c.icon}</div>
+              <div style={{ fontWeight:700,color:c.color,marginBottom:6 }}>{c.title}</div>
+              <p style={{ color:"#475569",fontSize:"0.87rem",lineHeight:1.65 }}>{c.desc}</p>
             </div>
           ))}
         </div>
-
-        <div className="reveal-up glass-card" style={{ padding: "24px 28px", maxWidth: 860, marginTop: 20, background: "linear-gradient(135deg, rgba(14,165,233,0.06), rgba(139,92,246,0.06))" }}>
-          <p style={{ color: "#334155", lineHeight: 1.85, fontSize: "0.93rem" }}>
-            التدقيق الداخلي أداة فعالة في تحسين الأداء المالي، عبر تقديم التوصيات ومساعدة الإدارة في مواجهة المخاطر، وترشيد استخدام الموارد، ودعم الحوكمة.
-          </p>
-        </div>
-      </div>
-    </Section>
+      </SW>
+    </div>
   );
 }
 
-// Slide 14 — Methodology
-function Slide14() {
+function S11() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.from(".s11st",{ scale:0,opacity:0,duration:0.6,stagger:0.2,ease:"back.out(1.8)",delay:0.15 });
+      gsap.from(".s11ln",{ scaleX:0,opacity:0,duration:0.5,stagger:0.2,ease:"power2.out",delay:0.4 });
+      gsap.from(".s11cn",{ y:30,opacity:0,duration:0.8,ease:"power3.out",delay:0.9 });
+    }, ref);
+    return () => ctx.revert();
+  }, []);
+  const steps = [
+    { num:"01",label:"التخطيط",desc:"تحديد نطاق التدقيق وإعداد برنامج العمل",color:"#0ea5e9" },
+    { num:"02",label:"التنفيذ",desc:"جمع الأدلة وتقييم الرقابة الداخلية",color:"#7c3aed" },
+    { num:"03",label:"إعداد التقرير",desc:"توثيق النتائج وتقديم التوصيات ومتابعتها",color:"#10b981" },
+  ];
   return (
-    <Section id="slide-14" bg="from-sky-50 via-white to-cyan-50" orbVariant={1} showGrid>
-      <div className="slide-content">
-        <span className="section-badge">14 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-teal">منهجية الدراسة</span>
-        </div>
-        <h2 className="reveal-up gradient-text-blue" style={{ fontSize: "clamp(1.4rem, 3vw, 2.1rem)", fontWeight: 800, marginBottom: 24 }}>
-          المنهج والإطار الزماني والمكاني
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 28 }} />
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 16, maxWidth: 900 }}>
-          {[
-            {
-              title: "المنهج النظري",
-              desc: "المنهج الوصفي التحليلي في الجانب النظري",
-              icon: "📚",
-              color: "#0ea5e9",
-            },
-            {
-              title: "المنهج التطبيقي",
-              desc: "منهج دراسة الحالة في الجانب التطبيقي",
-              icon: "🔬",
-              color: "#7c3aed",
-            },
-            {
-              title: "الحدود المكانية",
-              desc: "المديرية العامة لمؤسسة ميناء وهران — مديرية التدقيق الداخلي",
-              icon: "📍",
-              color: "#10b981",
-            },
-            {
-              title: "الحدود الزمانية",
-              desc: "النظري: ديسمبر 2025 → أفريل 2026\nالتطبيقي: 05 → 09 أفريل 2026",
-              icon: "📅",
-              color: "#f59e0b",
-            },
-          ].map((item) => (
-            <div key={item.title} className="reveal-up glass-card hover-lift" style={{ padding: "24px 20px" }}>
-              <div style={{ fontSize: "1.8rem", marginBottom: 10 }}>{item.icon}</div>
-              <div style={{ fontWeight: 700, color: item.color, marginBottom: 8 }}>{item.title}</div>
-              <p style={{ color: "#475569", fontSize: "0.88rem", lineHeight: 1.7, whiteSpace: "pre-line" }}>{item.desc}</p>
+    <div ref={ref} className="slide bg-pearl">
+      <Orbs v={3}/>
+      <SW style={{ maxWidth:820 }}>
+        <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>ملخص الفصل الأول — تابع</span>
+        <h2 className="gt-blue" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:32 }}>مراحل عملية التدقيق</h2>
+        <div style={{ display:"flex",alignItems:"flex-start",gap:0,marginBottom:32,position:"relative" }}>
+          {steps.map((s,i)=>(
+            <div key={i} style={{ flex:1,position:"relative" }}>
+              <div className="s11st" style={{ textAlign:"center" }}>
+                <div style={{ width:64,height:64,borderRadius:"50%",background:`linear-gradient(135deg,${s.color},${s.color}aa)`,display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 14px",boxShadow:`0 6px 20px ${s.color}40`,fontWeight:900,color:"white",fontSize:"1rem",fontFamily:"'Inter',sans-serif" }}>{s.num}</div>
+                <div style={{ fontWeight:800,color:"#1e293b",marginBottom:6 }}>{s.label}</div>
+                <div style={{ color:"#64748b",fontSize:"0.83rem",lineHeight:1.5,padding:"0 8px" }}>{s.desc}</div>
+              </div>
+              {i<2 && <div className="s11ln" style={{ position:"absolute",top:32,right:"-50%",width:"100%",height:2,background:`linear-gradient(90deg,${s.color},${steps[i+1].color})`,transformOrigin:"right" }}/>}
             </div>
           ))}
         </div>
-      </div>
-    </Section>
+        <div className="s11cn glass" style={{ padding:"24px 28px",borderRadius:16,background:"linear-gradient(135deg,rgba(14,165,233,0.06),rgba(139,92,246,0.06))" }}>
+          <div style={{ fontSize:"0.62rem",fontWeight:700,color:"#0284c7",letterSpacing:"0.15em",fontFamily:"'Inter',sans-serif",marginBottom:10,textTransform:"uppercase" }}>الخلاصة</div>
+          <p style={{ color:"#334155",lineHeight:1.85 }}>التدقيق الداخلي وظيفة محورية مستقلة، يمارسها مدقق مؤهل وفق منهجية علمية، تُعدّ أداة أساسية لحماية أصول المؤسسة وتعزيز كفاءة الأداء.</p>
+        </div>
+      </SW>
+    </div>
   );
 }
 
-// Slide 15 — Data Collection
-function Slide15() {
+function S12() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => { gsap.from(".s12i",{ y:30,opacity:0,duration:0.75,stagger:0.12,ease:"power3.out",delay:0.1 }); }, ref);
+    return () => ctx.revert();
+  }, []);
+  const inds = ["مؤشرات السيولة","مؤشرات المردودية (ROA – ROE)","مؤشرات النشاط","مؤشرات المديونية","المعايير المعتمدة في التقييم"];
   return (
-    <Section id="slide-15" bg="from-white via-sky-50 to-violet-50" orbVariant={2}>
-      <div className="slide-content">
-        <span className="section-badge">15 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-blue">أدوات جمع البيانات</span>
+    <div ref={ref} className="slide bg-lavender">
+      <Orbs v={2}/>
+      <SW>
+        <span className="s12i chip chip-purple" style={{ marginBottom:16,display:"inline-flex" }}>ملخص الفصل الثاني</span>
+        <h2 className="s12i gt-purple" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:10 }}>الأداء المالي في المؤسسات الاقتصادية</h2>
+        <div className="s12i accent accent-purple" style={{ marginBottom:28 }}/>
+        <div style={{ display:"flex",gap:20,flexWrap:"wrap",maxWidth:860 }}>
+          <div className="s12i glass lift" style={{ flex:"1 1 300px",padding:"26px 28px",borderRadius:18 }}>
+            <h3 style={{ fontWeight:800,color:"#7c3aed",marginBottom:12 }}>مفهوم الأداء المالي</h3>
+            <p style={{ color:"#475569",lineHeight:1.85,fontSize:"0.93rem" }}>ترجمة كمية لمدى نجاح المؤسسة في تحقيق أهدافها من حيث الأهمية والخصائص.</p>
+          </div>
+          <div className="s12i glass lift" style={{ flex:"1 1 300px",padding:"26px 28px",borderRadius:18 }}>
+            <h3 style={{ fontWeight:800,color:"#0284c7",marginBottom:16 }}>مؤشرات التقييم</h3>
+            <div style={{ display:"flex",flexDirection:"column",gap:10 }}>
+              {inds.map((ind,i)=>(
+                <div key={i} style={{ display:"flex",alignItems:"center",gap:10 }}>
+                  <div style={{ width:8,height:8,borderRadius:"50%",background:i%2===0?"#0ea5e9":"#a78bfa",flexShrink:0 }}/>
+                  <span style={{ color:"#334155",fontSize:"0.88rem" }}>{ind}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
-        <h2 className="reveal-up gradient-text-blue" style={{ fontSize: "clamp(1.4rem, 3vw, 2.1rem)", fontWeight: 800, marginBottom: 24 }}>
-          منهجية جمع البيانات
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 28 }} />
+      </SW>
+    </div>
+  );
+}
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 16, maxWidth: 860 }}>
-          {[
-            { icon: "💬", title: "المقابلة", desc: "أُجريت مع مديرة مديرية التدقيق الداخلي لمؤسسة ميناء وهران.", color: "#0ea5e9" },
-            { icon: "👁️", title: "الملاحظة الميدانية", desc: "تسجيل الظواهر في وقت حدوثها على أرض الواقع.", color: "#7c3aed" },
-            { icon: "📄", title: "الوثائق والسجلات", desc: "الوثائق والسجلات الداخلية للمؤسسة.", color: "#10b981" },
-          ].map((item) => (
-            <div key={item.title} className="reveal-up glass-card hover-lift" style={{ flex: "1 1 220px", padding: "28px 22px" }}>
-              <div style={{ fontSize: "2rem", marginBottom: 12 }}>{item.icon}</div>
-              <div style={{ fontWeight: 700, color: item.color, marginBottom: 8 }}>{item.title}</div>
-              <p style={{ color: "#475569", fontSize: "0.88rem", lineHeight: 1.65 }}>{item.desc}</p>
+function S13() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.from(".s13n",{ scale:0,opacity:0,duration:0.6,stagger:0.15,ease:"back.out(2)",delay:0.1 });
+      gsap.from(".s13cn",{ y:30,opacity:0,duration:0.8,ease:"power3.out",delay:0.8 });
+    }, ref);
+    return () => ctx.revert();
+  }, []);
+  const chs = [
+    { icon:"🛡️",text:"تعزيز الرقابة الداخلية",color:"#0ea5e9" },
+    { icon:"🔍",text:"الكشف المبكر عن الانحرافات",color:"#7c3aed" },
+    { icon:"💰",text:"ترشيد التكاليف",color:"#10b981" },
+    { icon:"📊",text:"تحسين جودة المعلومات",color:"#f59e0b" },
+  ];
+  return (
+    <div ref={ref} className="slide bg-ice">
+      <Orbs v={0}/>
+      <SW style={{ textAlign:"center" }}>
+        <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>ملخص الفصل الثاني — تابع</span>
+        <h2 style={{ fontSize:"clamp(1.4rem,3vw,2.1rem)",fontWeight:900,color:"#1e293b",marginBottom:10 }}>العلاقة التكاملية بين التدقيق والأداء المالي</h2>
+        <div className="accent accent-blue" style={{ margin:"0 auto 28px" }}/>
+        <div style={{ display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))",gap:16,maxWidth:880,margin:"0 auto 24px",textAlign:"right" }}>
+          {chs.map((c,i)=>(
+            <div key={i} className="s13n glass lift" style={{ padding:"28px 20px",borderRadius:18,textAlign:"center" }}>
+              <div style={{ fontSize:"2rem",marginBottom:12 }}>{c.icon}</div>
+              <div style={{ fontWeight:700,color:c.color,fontSize:"0.92rem",lineHeight:1.5 }}>{c.text}</div>
             </div>
           ))}
         </div>
+        <div className="s13cn glass" style={{ padding:"20px 28px",borderRadius:16,maxWidth:780,margin:"0 auto",textAlign:"right",background:"linear-gradient(135deg,rgba(14,165,233,0.06),rgba(139,92,246,0.06))" }}>
+          <p style={{ color:"#334155",lineHeight:1.85,fontSize:"0.93rem" }}>التدقيق الداخلي أداة فعالة في تحسين الأداء المالي، عبر تقديم التوصيات ومساعدة الإدارة في مواجهة المخاطر وترشيد الموارد.</p>
+        </div>
+      </SW>
+    </div>
+  );
+}
 
-        <div className="reveal-up glass-card" style={{ padding: "20px 24px", maxWidth: 500, marginTop: 20, display: "flex", gap: 14, alignItems: "center" }}>
-          <div style={{ fontSize: "1.6rem" }}>👤</div>
+function S14() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => { gsap.from(".s14c",{ y:40,opacity:0,duration:0.7,stagger:0.12,ease:"power3.out",delay:0.1 }); }, ref);
+    return () => ctx.revert();
+  }, []);
+  return (
+    <div ref={ref} className="slide bg-sky">
+      <div className="grid-lines" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
+      <Orbs v={1}/>
+      <SW>
+        <span className="chip chip-teal" style={{ marginBottom:16,display:"inline-flex" }}>منهجية الدراسة</span>
+        <h2 className="gt-ocean" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:10 }}>المنهج والإطار</h2>
+        <div className="accent accent-teal" style={{ marginBottom:28 }}/>
+        <div style={{ display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(260px,1fr))",gap:16,maxWidth:900 }}>
+          {[
+            { icon:"📚",title:"المنهج النظري",desc:"المنهج الوصفي التحليلي في الجانب النظري",color:"#0ea5e9" },
+            { icon:"🔬",title:"المنهج التطبيقي",desc:"منهج دراسة الحالة في الجانب التطبيقي",color:"#7c3aed" },
+            { icon:"📍",title:"الحدود المكانية",desc:"المديرية العامة لمؤسسة ميناء وهران — مديرية التدقيق الداخلي",color:"#10b981" },
+            { icon:"📅",title:"الحدود الزمانية",desc:"النظري: ديسمبر 2025 → أفريل 2026\nالتطبيقي: 05 → 09 أفريل 2026",color:"#f59e0b" },
+          ].map(c=>(
+            <div key={c.title} className="s14c glass lift" style={{ padding:"26px 22px",borderRadius:18 }}>
+              <div style={{ fontSize:"2rem",marginBottom:12 }}>{c.icon}</div>
+              <div style={{ fontWeight:800,color:c.color,marginBottom:8 }}>{c.title}</div>
+              <p style={{ color:"#475569",fontSize:"0.88rem",lineHeight:1.7,whiteSpace:"pre-line" }}>{c.desc}</p>
+            </div>
+          ))}
+        </div>
+      </SW>
+    </div>
+  );
+}
+
+function S15() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => { gsap.from(".s15t",{ x:40,opacity:0,duration:0.75,stagger:0.15,ease:"power3.out",delay:0.1 }); }, ref);
+    return () => ctx.revert();
+  }, []);
+  return (
+    <div ref={ref} className="slide bg-pearl">
+      <Orbs v={2}/>
+      <SW>
+        <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>أدوات جمع البيانات</span>
+        <h2 className="gt-blue" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:28 }}>منهجية جمع البيانات</h2>
+        <div style={{ display:"flex",flexWrap:"wrap",gap:16,maxWidth:900,marginBottom:24 }}>
+          {[
+            { icon:"💬",title:"المقابلة",desc:"أُجريت مع مديرة مديرية التدقيق الداخلي لمؤسسة ميناء وهران.",color:"#0ea5e9" },
+            { icon:"👁️",title:"الملاحظة الميدانية",desc:"تسجيل الظواهر في وقت حدوثها على أرض الواقع.",color:"#7c3aed" },
+            { icon:"📄",title:"الوثائق والسجلات",desc:"الوثائق والسجلات الداخلية للمؤسسة.",color:"#10b981" },
+          ].map(t=>(
+            <div key={t.title} className="s15t glass lift" style={{ flex:"1 1 220px",padding:"28px 22px",borderRadius:18 }}>
+              <div style={{ fontSize:"2rem",marginBottom:12 }}>{t.icon}</div>
+              <div style={{ fontWeight:800,color:t.color,marginBottom:8 }}>{t.title}</div>
+              <p style={{ color:"#475569",fontSize:"0.88rem",lineHeight:1.65 }}>{t.desc}</p>
+            </div>
+          ))}
+        </div>
+        <div className="s15t glass" style={{ padding:"18px 24px",borderRadius:14,maxWidth:480,display:"flex",gap:14,alignItems:"center" }}>
+          <div style={{ fontSize:"1.6rem" }}>👤</div>
           <div>
-            <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#94a3b8", letterSpacing: "0.1em", marginBottom: 4, fontFamily: "'Inter', sans-serif" }}>
-              عينة الدراسة
-            </div>
-            <p style={{ fontWeight: 600, color: "#334155", fontSize: "0.92rem" }}>
-              مديرة مديرية التدقيق الداخلي بمؤسسة ميناء وهران
-            </p>
+            <div style={{ fontSize:"0.62rem",fontWeight:700,color:"#94a3b8",letterSpacing:"0.1em",fontFamily:"'Inter',sans-serif",marginBottom:4,textTransform:"uppercase" }}>عينة الدراسة</div>
+            <p style={{ fontWeight:700,color:"#334155",fontSize:"0.93rem" }}>مديرة مديرية التدقيق الداخلي بمؤسسة ميناء وهران</p>
           </div>
         </div>
-      </div>
-    </Section>
+      </SW>
+    </div>
   );
 }
 
-// Slide 16 — EPO Introduction
-function Slide16() {
+function S16() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => { gsap.from(".s16i",{ scale:0.92,opacity:0,duration:0.8,stagger:0.18,ease:"back.out(1.4)",delay:0.1 }); }, ref);
+    return () => ctx.revert();
+  }, []);
   return (
-    <Section id="slide-16" bg="from-cyan-50 via-white to-sky-50" orbVariant={3}>
-      <div className="slide-content">
-        <span className="section-badge">16 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-teal">تعريف بالمؤسسة</span>
-        </div>
-
-        {/* Hero EPO */}
-        <div className="reveal-scale glass-card" style={{ padding: "28px 32px", maxWidth: 820, marginBottom: 20 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 20 }}>
-            <div
-              style={{
-                width: 60,
-                height: 60,
-                borderRadius: 16,
-                background: "linear-gradient(135deg, #0ea5e9, #0284c7)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                boxShadow: "0 8px 24px rgba(14,165,233,0.3)",
-                flexShrink: 0,
-              }}
-            >
-              <svg width="30" height="30" viewBox="0 0 30 30" fill="none">
-                <path d="M5 22L5 15L15 8L25 15L25 22" stroke="white" strokeWidth="2.5" strokeLinecap="round" />
-                <rect x="11" y="16" width="8" height="6" rx="1" stroke="white" strokeWidth="2" />
+    <div ref={ref} className="slide bg-mint">
+      <Orbs v={1}/>
+      <SW style={{ maxWidth:860 }}>
+        <span className="s16i chip chip-teal" style={{ marginBottom:16,display:"inline-flex" }}>تعريف بالمؤسسة</span>
+        <div className="s16i glass lift" style={{ padding:"30px 32px",borderRadius:20,marginBottom:20 }}>
+          <div style={{ display:"flex",alignItems:"center",gap:16,marginBottom:20 }}>
+            <div style={{ width:64,height:64,borderRadius:18,background:"linear-gradient(135deg,#0ea5e9,#0284c7)",display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 10px 28px rgba(14,165,233,0.3)",flexShrink:0 }}>
+              <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                <path d="M4 24L4 16L16 6L28 16L28 24" stroke="white" strokeWidth="2.5" strokeLinecap="round"/>
+                <rect x="11" y="17" width="10" height="7" rx="2" stroke="white" strokeWidth="2"/>
               </svg>
             </div>
             <div>
-              <div style={{ fontWeight: 800, fontSize: "1.2rem", color: "#0284c7" }}>
-                Entreprise Portuaire d'Oran
-              </div>
-              <div style={{ color: "#64748b", fontSize: "0.85rem" }}>مؤسسة ميناء وهران — EPO</div>
+              <div style={{ fontWeight:900,fontSize:"1.3rem",color:"#0284c7" }}>Entreprise Portuaire d'Oran</div>
+              <div style={{ color:"#64748b",fontSize:"0.88rem" }}>مؤسسة ميناء وهران — EPO</div>
             </div>
           </div>
-          <p style={{ color: "#475569", lineHeight: 1.85, fontSize: "0.93rem" }}>
-            مؤسسة ذات طابع اقتصادي، تنشط في الشكل القانوني <strong style={{ color: "#0284c7" }}>شركة ذات أسهم (S.P.A)</strong>، تتمتع باستقلالية مالية في تسيير مصالحها، وتشرف عليها وزارة النقل ومجمع <strong>SERPORT</strong>.
-          </p>
+          <p style={{ color:"#475569",lineHeight:1.9,fontSize:"0.95rem" }}>مؤسسة ذات طابع اقتصادي تنشط في الشكل القانوني <strong style={{ color:"#0284c7" }}>شركة ذات أسهم (S.P.A)</strong>، تتمتع باستقلالية مالية وتشرف عليها وزارة النقل ومجمع <strong>SERPORT</strong>.</p>
         </div>
-
-        <div className="reveal-up glass-card" style={{ padding: "20px 28px", maxWidth: 820 }}>
-          <div style={{ fontWeight: 700, color: "#0284c7", marginBottom: 8, fontSize: "0.9rem" }}>النشأة</div>
-          <p style={{ color: "#475569", fontSize: "0.9rem", lineHeight: 1.7 }}>
-            أُنشئت بموجب المرسوم الرئاسي رقم <strong>82-289</strong> المؤرخ في <strong>14 أوت 1982</strong>، وأصبحت كيانًا مستقلاً في <strong>نوفمبر 1982</strong>.
-          </p>
+        <div className="s16i glass" style={{ padding:"20px 28px",borderRadius:16 }}>
+          <div style={{ fontWeight:800,color:"#0284c7",marginBottom:8 }}>النشأة</div>
+          <p style={{ color:"#475569",fontSize:"0.93rem",lineHeight:1.7 }}>أُنشئت بموجب المرسوم الرئاسي رقم <strong>82-289</strong> المؤرخ في <strong>14 أوت 1982</strong>، وأصبحت كيانًا مستقلاً في <strong>نوفمبر 1982</strong>.</p>
         </div>
-      </div>
-    </Section>
+      </SW>
+    </div>
   );
 }
 
-// Slide 17 — EPO Details
-function Slide17() {
-  const stats = [
-    { label: "رأس المال", value: "4 مليار دج", icon: "💰" },
-    { label: "عدد العمال", value: "+2300 عامل", icon: "👥" },
-    { label: "الرمز الدولي", value: "DZORN", icon: "🌍" },
-  ];
-  const activities = [
-    "إدارة وتشغيل الميناء التجاري",
-    "معالجة الحاويات والبضائع العامة",
-    "شحن وتفريغ الحبوب",
-    "نقل المسافرين",
-  ];
+function S17() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.from(".s17st",{ y:-30,opacity:0,duration:0.7,stagger:0.12,ease:"back.out(1.6)",delay:0.1 });
+      gsap.from(".s17ac",{ x:30,opacity:0,duration:0.7,stagger:0.1,ease:"power3.out",delay:0.55 });
+    }, ref);
+    return () => ctx.revert();
+  }, []);
   return (
-    <Section id="slide-17" bg="from-sky-50 via-white to-cyan-50" orbVariant={1}>
-      <div className="slide-content">
-        <span className="section-badge">17 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-teal">EPO — معلومات عامة</span>
-        </div>
-        <h2 className="reveal-up gradient-text-blue" style={{ fontSize: "clamp(1.4rem, 3vw, 2.1rem)", fontWeight: 800, marginBottom: 24 }}>
-          مؤسسة ميناء وهران بالأرقام
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 28 }} />
-
-        {/* Stats */}
-        <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginBottom: 24 }}>
-          {stats.map((s) => (
-            <div key={s.label} className="reveal-up stat-card hover-lift" style={{ flex: "1 1 180px" }}>
-              <div style={{ fontSize: "1.8rem", marginBottom: 8 }}>{s.icon}</div>
-              <div style={{ fontSize: "1.3rem", fontWeight: 800, color: "#0284c7" }}>{s.value}</div>
-              <div style={{ color: "#94a3b8", fontSize: "0.8rem", marginTop: 4 }}>{s.label}</div>
+    <div ref={ref} className="slide bg-sky">
+      <div className="dot-grid" style={{ position:"absolute",inset:0,opacity:0.6 }}/>
+      <Orbs v={3}/>
+      <SW>
+        <span className="chip chip-teal" style={{ marginBottom:16,display:"inline-flex" }}>EPO — معلومات عامة</span>
+        <h2 className="gt-blue" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:28 }}>مؤسسة ميناء وهران بالأرقام</h2>
+        <div style={{ display:"flex",gap:14,flexWrap:"wrap",marginBottom:24 }}>
+          {[{icon:"💰",value:"4 مليار دج",label:"رأس المال",color:"#0ea5e9"},{icon:"👥",value:"+2300 عامل",label:"عدد العمال",color:"#7c3aed"},{icon:"🌍",value:"DZORN",label:"الرمز الدولي",color:"#10b981"}].map(s=>(
+            <div key={s.label} className="s17st glass lift" style={{ flex:"1 1 180px",padding:"24px",borderRadius:18,textAlign:"center" }}>
+              <div style={{ fontSize:"2rem",marginBottom:10 }}>{s.icon}</div>
+              <div style={{ fontSize:"1.4rem",fontWeight:900,color:s.color }}>{s.value}</div>
+              <div style={{ color:"#94a3b8",fontSize:"0.78rem",marginTop:4 }}>{s.label}</div>
             </div>
           ))}
         </div>
-
-        {/* Activities */}
-        <div className="reveal-up glass-card" style={{ padding: "24px 28px", maxWidth: 600 }}>
-          <h3 style={{ fontWeight: 700, color: "#1e293b", marginBottom: 14, fontSize: "0.95rem" }}>أنشطة المؤسسة</h3>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {activities.map((a) => (
-              <div key={a} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#0ea5e9", flexShrink: 0 }} />
-                <span style={{ color: "#475569", fontSize: "0.9rem" }}>{a}</span>
+        <div className="glass" style={{ padding:"24px 28px",borderRadius:18,maxWidth:600 }}>
+          <h3 style={{ fontWeight:800,color:"#1e293b",marginBottom:14 }}>أنشطة المؤسسة</h3>
+          <div style={{ display:"flex",flexDirection:"column",gap:10 }}>
+            {["إدارة وتشغيل الميناء التجاري لمدينة وهران","معالجة الحاويات والبضائع العامة","شحن وتفريغ الحبوب","نقل المسافرين"].map(a=>(
+              <div key={a} className="s17ac" style={{ display:"flex",alignItems:"center",gap:12 }}>
+                <div style={{ width:8,height:8,borderRadius:"50%",background:"#0ea5e9",flexShrink:0 }}/>
+                <span style={{ color:"#475569",fontSize:"0.91rem" }}>{a}</span>
               </div>
             ))}
           </div>
-          <div style={{ marginTop: 14, fontSize: "0.8rem", color: "#94a3b8" }}>
-            📍 01 شارع 20 أوت – وهران
-          </div>
+          <div style={{ marginTop:14,fontSize:"0.78rem",color:"#94a3b8" }}>📍 01 شارع 20 أوت – وهران</div>
         </div>
-      </div>
-    </Section>
+      </SW>
+    </div>
   );
 }
 
-// Slide 18 — Results Theory
-function Slide18() {
+function S18() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => { gsap.from(".s18i",{ y:30,opacity:0,duration:0.8,stagger:0.18,ease:"power3.out",delay:0.1 }); }, ref);
+    return () => ctx.revert();
+  }, []);
   return (
-    <Section id="slide-18" bg="from-white via-violet-50 to-purple-50" orbVariant={2}>
-      <div className="slide-content">
-        <span className="section-badge">18 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-purple">أهم النتائج</span>
-        </div>
-        <h2 className="reveal-up gradient-text-purple" style={{ fontSize: "clamp(1.4rem, 3vw, 2.1rem)", fontWeight: 800, marginBottom: 24 }}>
-          النتائج — الجانب النظري
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 28, background: "linear-gradient(90deg, #7c3aed, #ec4899)" }} />
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 800 }}>
-          <div className="reveal-up glass-card" style={{ padding: "26px 28px" }}>
-            <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
-              <div style={{ width: 40, height: 40, borderRadius: 12, background: "linear-gradient(135deg, #7c3aed, #a78bfa)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                <span style={{ color: "white", fontSize: "1rem" }}>1</span>
-              </div>
+    <div ref={ref} className="slide bg-lavender">
+      <Orbs v={2}/>
+      <SW style={{ maxWidth:820 }}>
+        <span className="s18i chip chip-purple" style={{ marginBottom:16,display:"inline-flex" }}>أهم النتائج</span>
+        <h2 className="s18i gt-purple" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:10 }}>النتائج — الجانب النظري</h2>
+        <div className="s18i accent accent-purple" style={{ marginBottom:28 }}/>
+        {[
+          { num:1,color:"#7c3aed",title:"التدقيق الداخلي — الطبيعة والمرجعية",desc:"وظيفة مستقلة وموضوعية ذات طابع استشاري وتأكيدي، تستند إلى معايير IIA وإطار IPPF وإطار COSO 2013." },
+          { num:2,color:"#0ea5e9",title:"العلاقة مع الأداء المالي",desc:"توجد علاقة تكاملية وطردية بين التدقيق الداخلي والأداء المالي، حيث يعزز كل منهما الآخر." },
+        ].map(item=>(
+          <div key={item.num} className="s18i glass lift" style={{ padding:"26px 28px",borderRadius:16,marginBottom:16 }}>
+            <div style={{ display:"flex",gap:14,alignItems:"flex-start" }}>
+              <div style={{ width:44,height:44,borderRadius:14,background:`linear-gradient(135deg,${item.color},${item.color}99)`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,fontWeight:900,color:"white",fontSize:"1.05rem",fontFamily:"'Inter',sans-serif" }}>{item.num}</div>
               <div>
-                <div style={{ fontWeight: 700, color: "#7c3aed", marginBottom: 6 }}>التدقيق الداخلي — الطبيعة والمرجعية</div>
-                <p style={{ color: "#475569", lineHeight: 1.8, fontSize: "0.92rem" }}>
-                  وظيفة مستقلة وموضوعية ذات طابع استشاري وتأكيدي، تستند إلى معايير <strong>IIA</strong> وإطار <strong>IPPF</strong> وإطار <strong>COSO 2013</strong>.
-                </p>
+                <div style={{ fontWeight:800,color:item.color,marginBottom:8 }}>{item.title}</div>
+                <p style={{ color:"#475569",lineHeight:1.8,fontSize:"0.93rem" }}>{item.desc}</p>
               </div>
             </div>
           </div>
-
-          <div className="reveal-up glass-card" style={{ padding: "26px 28px" }}>
-            <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
-              <div style={{ width: 40, height: 40, borderRadius: 12, background: "linear-gradient(135deg, #0ea5e9, #22d3ee)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                <span style={{ color: "white", fontSize: "1rem" }}>2</span>
-              </div>
-              <div>
-                <div style={{ fontWeight: 700, color: "#0284c7", marginBottom: 6 }}>العلاقة مع الأداء المالي</div>
-                <p style={{ color: "#475569", lineHeight: 1.8, fontSize: "0.92rem" }}>
-                  يوجد علاقة <strong>تكاملية وطردية</strong> بين التدقيق الداخلي والأداء المالي، حيث يعزز كل منهما الآخر.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Section>
+        ))}
+      </SW>
+    </div>
   );
 }
 
-// Slide 19 — Results Field
-function Slide19() {
-  const findings = [
-    "انتقلت وظيفة التدقيق الداخلي من خلية تابعة إلى مديرية مستقلة في جويلية 2025.",
-    "تضم ثلاثة أقسام: التدقيق، أنظمة التسيير، والامتثال القانوني.",
-    "تعتمد المديرية على مصفوفة المخاطر وبرنامج تدقيق سنوي.",
-    "يتركز نشاط التدقيق على المديريات ذات رقم الأعمال المرتفع.",
-  ];
+function S19() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => { gsap.from(".s19i",{ x:-40,opacity:0,duration:0.7,stagger:0.12,ease:"power3.out",delay:0.1 }); }, ref);
+    return () => ctx.revert();
+  }, []);
+  const findings = ["انتقلت وظيفة التدقيق الداخلي من خلية تابعة إلى مديرية مستقلة في جويلية 2025.","تضم ثلاثة أقسام: التدقيق، أنظمة التسيير، والامتثال القانوني.","تعتمد المديرية على مصفوفة المخاطر وبرنامج تدقيق سنوي.","يتركز نشاط التدقيق على المديريات ذات رقم الأعمال المرتفع."];
   return (
-    <Section id="slide-19" bg="from-sky-50 via-white to-cyan-50" orbVariant={3}>
-      <div className="slide-content">
-        <span className="section-badge">19 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-teal">النتائج الميدانية</span>
-        </div>
-        <h2 className="reveal-up gradient-text-blue" style={{ fontSize: "clamp(1.4rem, 3vw, 2.1rem)", fontWeight: 800, marginBottom: 24 }}>
-          مؤسسة ميناء وهران — الجانب الميداني
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 28 }} />
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 14, maxWidth: 800 }}>
-          {findings.map((f, i) => (
-            <div key={i} className="reveal-up glass-card hover-lift" style={{ padding: "18px 22px", display: "flex", gap: 14, alignItems: "flex-start" }}>
-              <div
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 10,
-                  background: "linear-gradient(135deg, #0ea5e9, #22d3ee)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                  fontSize: "0.8rem",
-                  fontWeight: 800,
-                  color: "white",
-                  fontFamily: "'Inter', sans-serif",
-                }}
-              >
-                {i + 1}
-              </div>
-              <p style={{ color: "#334155", lineHeight: 1.7, fontSize: "0.92rem" }}>{f}</p>
+    <div ref={ref} className="slide bg-sky">
+      <div className="dot-grid" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
+      <Orbs v={1}/>
+      <SW>
+        <span className="chip chip-teal" style={{ marginBottom:16,display:"inline-flex" }}>النتائج الميدانية</span>
+        <h2 className="gt-ocean" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:10 }}>مؤسسة ميناء وهران — الجانب الميداني</h2>
+        <div className="accent accent-teal" style={{ marginBottom:28 }}/>
+        <div style={{ display:"flex",flexDirection:"column",gap:14,maxWidth:820 }}>
+          {findings.map((f,i)=>(
+            <div key={i} className="s19i glass lift" style={{ padding:"20px 24px",borderRadius:14,display:"flex",gap:16,alignItems:"center" }}>
+              <div style={{ width:36,height:36,borderRadius:10,background:"linear-gradient(135deg,#0ea5e9,#22d3ee)",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,fontWeight:900,color:"white",fontSize:"0.85rem",fontFamily:"'Inter',sans-serif",boxShadow:"0 4px 12px rgba(14,165,233,0.3)" }}>{i+1}</div>
+              <p style={{ color:"#334155",lineHeight:1.7,fontSize:"0.94rem",fontWeight:500 }}>{f}</p>
             </div>
           ))}
         </div>
-      </div>
-    </Section>
+      </SW>
+    </div>
   );
 }
 
-// Slide 20 — Results Impact
-function Slide20() {
+function S20() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => { gsap.from(".s20i",{ scale:0.88,opacity:0,duration:0.7,stagger:0.12,ease:"back.out(1.5)",delay:0.1 }); }, ref);
+    return () => ctx.revert();
+  }, []);
   return (
-    <Section id="slide-20" bg="from-white via-sky-50 to-violet-50" orbVariant={0}>
-      <div className="slide-content">
-        <span className="section-badge">20 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-blue">النتائج المتوصل إليها</span>
+    <div ref={ref} className="slide bg-pearl">
+      <Orbs v={0}/>
+      <SW style={{ maxWidth:880 }}>
+        <span className="s20i chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>النتائج المتوصل إليها</span>
+        <h2 className="s20i gt-blue" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:20 }}>نتائج حالة Time Sheet</h2>
+        <div className="s20i glass" style={{ padding:"22px 28px",borderRadius:16,marginBottom:24 }}>
+          <p style={{ color:"#475569",lineHeight:1.9 }}>تجسّدت فعالية التدقيق ميدانيًا من خلال حالة <strong style={{ color:"#0284c7" }}>مصلحة Time Sheet</strong> بقسم التشوين والتفريغ. تعتمد المؤسسة حاليًا على <strong>معيار الجودة</strong>، مع توجه تدريجي نحو المعايير الدولية.</p>
         </div>
-        <h2 className="reveal-up gradient-text-blue" style={{ fontSize: "clamp(1.4rem, 3vw, 2.1rem)", fontWeight: 800, marginBottom: 24 }}>
-          نتائج حالة Time Sheet
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 28 }} />
-
-        <div style={{ maxWidth: 860, display: "flex", flexDirection: "column", gap: 16 }}>
-          <div className="reveal-up glass-card" style={{ padding: "22px 28px" }}>
-            <p style={{ color: "#475569", lineHeight: 1.85 }}>
-              تجسّدت فعالية التدقيق ميدانيًا من خلال حالة <strong style={{ color: "#0284c7" }}>مصلحة Time Sheet</strong> بقسم التشوين والتفريغ. كما تعتمد المؤسسة حاليًا على <strong>معيار الجودة</strong>، مع توجه تدريجي نحو المعايير الدولية.
-            </p>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 12 }}>
-            {[
-              { label: "تقليص الأخطاء", icon: "✅", color: "#10b981" },
-              { label: "سد ثغرات الاختلاس", icon: "🔒", color: "#0ea5e9" },
-              { label: "تحسين دقة الفوترة", icon: "📋", color: "#7c3aed" },
-              { label: "زيادة الإيرادات", icon: "📈", color: "#f59e0b" },
-            ].map((r) => (
-              <div key={r.label} className="reveal-up glass-card hover-lift" style={{ padding: "20px", textAlign: "center" }}>
-                <div style={{ fontSize: "1.6rem", marginBottom: 8 }}>{r.icon}</div>
-                <div style={{ fontWeight: 700, color: r.color, fontSize: "0.88rem" }}>{r.label}</div>
-              </div>
-            ))}
-          </div>
+        <div style={{ display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(190px,1fr))",gap:14 }}>
+          {[{icon:"✅",label:"تقليص الأخطاء",color:"#10b981"},{icon:"🔒",label:"سد ثغرات الاختلاس",color:"#0ea5e9"},{icon:"📋",label:"تحسين دقة الفوترة",color:"#7c3aed"},{icon:"📈",label:"زيادة الإيرادات",color:"#f59e0b"}].map(r=>(
+            <div key={r.label} className="s20i glass lift" style={{ padding:"22px",borderRadius:16,textAlign:"center" }}>
+              <div style={{ fontSize:"1.8rem",marginBottom:10 }}>{r.icon}</div>
+              <div style={{ fontWeight:800,color:r.color,fontSize:"0.9rem" }}>{r.label}</div>
+            </div>
+          ))}
         </div>
-      </div>
-    </Section>
+      </SW>
+    </div>
   );
 }
 
-// Slide 21 — Hypothesis Testing 1
-function Slide21() {
+function SHyp({ items }: { items: { title: string; reason: string }[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => { gsap.from(".hypi",{ y:30,opacity:0,duration:0.75,stagger:0.16,ease:"power3.out",delay:0.1 }); }, ref);
+    return () => ctx.revert();
+  }, []);
   return (
-    <Section id="slide-21" bg="from-violet-50 via-white to-purple-50" orbVariant={2}>
-      <div className="slide-content">
-        <span className="section-badge">21 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-purple">اختبار الفرضيات</span>
-        </div>
-        <h2 className="reveal-up gradient-text-purple" style={{ fontSize: "clamp(1.4rem, 3vw, 2.1rem)", fontWeight: 800, marginBottom: 24 }}>
-          اختبار الفرضية الأولى
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 28, background: "linear-gradient(90deg, #7c3aed, #ec4899)" }} />
-
-        <div style={{ maxWidth: 780 }}>
-          <div className="reveal-up glass-card" style={{ padding: "28px 32px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 16 }}>
-              <div className="check-badge">
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                  <path d="M2.5 7L5.5 10L11.5 4" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+    <div ref={ref} className="slide bg-lavender">
+      <Orbs v={2}/>
+      <SW style={{ maxWidth:860 }}>
+        <span className="hypi chip chip-purple" style={{ marginBottom:16,display:"inline-flex" }}>اختبار الفرضيات</span>
+        <h2 className="hypi gt-purple" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:10 }}>اختبار صحة الفرضيات</h2>
+        <div className="hypi accent accent-purple" style={{ marginBottom:24 }}/>
+        <div style={{ display:"flex",flexDirection:"column",gap:16 }}>
+          {items.map((t,i)=>(
+            <div key={i} className="hypi glass lift" style={{ padding:"24px 28px",borderRadius:18 }}>
+              <div style={{ display:"flex",alignItems:"center",gap:12,marginBottom:14 }}>
+                <div className="check-badge"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6L4.5 8.5L10 3" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg></div>
+                <div style={{ fontWeight:800,color:"#1e293b" }}>{t.title}</div>
               </div>
-              <div>
-                <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#94a3b8", letterSpacing: "0.1em", fontFamily: "'Inter', sans-serif" }}>
-                  الفرضية الفرعية الأولى — محققة ✔️
-                </div>
-                <div style={{ fontWeight: 700, color: "#1e293b", fontSize: "1rem", marginTop: 2 }}>
-                  يساهم التدقيق في تعزيز الرقابة الداخلية
-                </div>
+              <div style={{ background:"rgba(16,185,129,0.06)",borderRadius:10,padding:"14px 18px",borderRight:"3px solid #10b981" }}>
+                <div style={{ fontSize:"0.62rem",fontWeight:700,color:"#10b981",letterSpacing:"0.1em",fontFamily:"'Inter',sans-serif",marginBottom:6,textTransform:"uppercase" }}>المبرر</div>
+                <p style={{ color:"#475569",lineHeight:1.75,fontSize:"0.91rem" }}>{t.reason}</p>
               </div>
             </div>
-            <div style={{ background: "rgba(16,185,129,0.06)", borderRadius: 12, padding: "16px 20px", borderRight: "3px solid #10b981" }}>
-              <div style={{ fontWeight: 700, color: "#10b981", fontSize: "0.8rem", marginBottom: 8 }}>المبرر</div>
-              <p style={{ color: "#475569", lineHeight: 1.75, fontSize: "0.92rem" }}>
-                اعتماد مصفوفة المخاطر وبرنامج تدقيق سنوي وخضوع المخرجات للجنة التدقيق، مما يضمن رقابة فعالة ومستمرة.
-              </p>
-            </div>
-          </div>
+          ))}
         </div>
-      </div>
-    </Section>
+      </SW>
+    </div>
   );
 }
 
-// Slide 22 — Hypothesis Testing 2 & 3
-function Slide22() {
+function S24() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => { gsap.from(".s24i",{ y:30,opacity:0,duration:0.8,stagger:0.14,ease:"power3.out",delay:0.1 }); }, ref);
+    return () => ctx.revert();
+  }, []);
   return (
-    <Section id="slide-22" bg="from-sky-50 via-white to-cyan-50" orbVariant={1}>
-      <div className="slide-content">
-        <span className="section-badge">22 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-teal">اختبار الفرضيات</span>
+    <div ref={ref} className="slide bg-sky">
+      <div className="grid-lines" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
+      <Orbs v={3}/>
+      <SW style={{ maxWidth:840 }}>
+        <span className="s24i chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>الخاتمة</span>
+        <h2 className="s24i gt-blue" style={{ fontSize:"clamp(1.6rem,3.5vw,2.6rem)",fontWeight:900,marginBottom:10 }}>خلاصة الدراسة</h2>
+        <div className="s24i accent accent-blue" style={{ marginBottom:24 }}/>
+        <div className="s24i glass" style={{ padding:"26px 30px",borderRadius:18,marginBottom:22 }}>
+          <p style={{ lineHeight:2,color:"#334155",fontSize:"0.97rem" }}>توصلنا إلى أن التدقيق الداخلي يُمثّل <strong style={{ color:"#0284c7" }}>آلية أساسية</strong> في تحسين الأداء المالي، من خلال دوره المحوري في:</p>
         </div>
-        <h2 className="reveal-up gradient-text-blue" style={{ fontSize: "clamp(1.4rem, 3vw, 2.1rem)", fontWeight: 800, marginBottom: 24 }}>
-          الفرضيتان الثانية والثالثة
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 28 }} />
+        <div style={{ display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))",gap:12 }}>
+          {["تعزيز الرقابة الداخلية.","تقليل الأخطاء والتجاوزات.","ترشيد التكاليف.","تحسين جودة المعلومات المالية واتخاذ القرارات."].map((p,i)=>(
+            <div key={i} className="s24i glass-sm lift" style={{ padding:"18px 16px",borderRadius:14,display:"flex",gap:10,alignItems:"flex-start" }}>
+              <div className="check-badge" style={{ width:24,height:24,marginTop:2 }}><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M1.5 5L4 7.5L8.5 2.5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg></div>
+              <span style={{ color:"#334155",fontSize:"0.87rem",lineHeight:1.55 }}>{p}</span>
+            </div>
+          ))}
+        </div>
+      </SW>
+    </div>
+  );
+}
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 20, maxWidth: 800 }}>
+function S25() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => { gsap.from(".s25i",{ scale:0.9,opacity:0,duration:0.7,stagger:0.14,ease:"back.out(1.5)",delay:0.1 }); }, ref);
+    return () => ctx.revert();
+  }, []);
+  return (
+    <div ref={ref} className="slide bg-lavender">
+      <Orbs v={2}/>
+      <SW style={{ maxWidth:840 }}>
+        <span className="s25i chip chip-purple" style={{ marginBottom:16,display:"inline-flex" }}>الخاتمة — تابع</span>
+        <h2 className="s25i gt-purple" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,marginBottom:24 }}>نموذج حديث للتدقيق الداخلي</h2>
+        <div className="s25i glass" style={{ padding:"22px 28px",borderRadius:16,marginBottom:24 }}>
+          <p style={{ lineHeight:1.9,color:"#334155" }}>تسير مؤسسة ميناء وهران في اتجاه تبني نموذج حديث للتدقيق الداخلي، قائم على ثلاثة ركائز:</p>
+        </div>
+        <div style={{ display:"flex",gap:16,flexWrap:"wrap",marginBottom:24 }}>
+          {[{label:"الاستقلالية",icon:"⚖️",color:"#0ea5e9"},{label:"المقاربة المبنية على المخاطر",icon:"🎯",color:"#7c3aed"},{label:"التكامل مع آليات الحوكمة",icon:"🔗",color:"#10b981"}].map(p=>(
+            <div key={p.label} className="s25i glass lift anim-float" style={{ flex:"1 1 200px",padding:"28px 20px",borderRadius:18,textAlign:"center" }}>
+              <div style={{ fontSize:"2rem",marginBottom:12 }}>{p.icon}</div>
+              <div style={{ fontWeight:800,color:p.color,fontSize:"0.93rem" }}>{p.label}</div>
+            </div>
+          ))}
+        </div>
+        <div className="s25i glass" style={{ padding:"22px 28px",borderRadius:16,borderRight:"5px solid",borderImage:"linear-gradient(180deg,#0ea5e9,#a78bfa) 1" }}>
+          <p style={{ color:"#334155",fontStyle:"italic",lineHeight:1.8,fontWeight:600 }}>«مما يجعل التدقيق الداخلي شريكًا استراتيجيًا لا غنى عنه في منظومة الحوكمة المؤسسية الحديثة»</p>
+        </div>
+      </SW>
+    </div>
+  );
+}
+
+function S26() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => { gsap.from(".s26i",{ x:40,opacity:0,duration:0.75,stagger:0.14,ease:"power3.out",delay:0.1 }); }, ref);
+    return () => ctx.revert();
+  }, []);
+  return (
+    <div ref={ref} className="slide bg-peach">
+      <Orbs v={3}/>
+      <SW style={{ maxWidth:820 }}>
+        <span className="s26i chip chip-rose" style={{ marginBottom:16,display:"inline-flex" }}>معوقات الدراسة</span>
+        <h2 className="s26i" style={{ fontSize:"clamp(1.5rem,3vw,2.3rem)",fontWeight:900,color:"#1e293b",marginBottom:10 }}>التحديات والمعوقات</h2>
+        <div className="s26i accent" style={{ marginBottom:32,background:"linear-gradient(90deg,#f59e0b,#e11d48)" }}/>
+        <div style={{ display:"flex",flexDirection:"column",gap:18 }}>
+          {["قلة المعلومات والبيانات الرقمية، نظرًا لحداثة ترقية خلية التدقيق إلى مستوى مديرية.","صعوبة الوصول إلى بعض المعلومات بسبب غياب الرقمنة في مديرية التدقيق الداخلي.","قِصر المدة المخصصة للتربص الميداني."].map((o,i)=>(
+            <div key={i} className="s26i glass lift" style={{ padding:"22px 26px",borderRadius:16,display:"flex",gap:16,alignItems:"flex-start" }}>
+              <div style={{ width:40,height:40,borderRadius:12,background:"rgba(239,68,68,0.1)",border:"1px solid rgba(239,68,68,0.18)",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,fontSize:"1.1rem" }}>⚠️</div>
+              <p style={{ color:"#334155",lineHeight:1.8,fontSize:"0.95rem" }}>{o}</p>
+            </div>
+          ))}
+        </div>
+      </SW>
+    </div>
+  );
+}
+
+function S27() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.from(".s27i",{ y:30,opacity:0,duration:0.65,stagger:0.09,ease:"power3.out",delay:0.1 });
+      gsap.from(".s27f",{ scale:0,opacity:0,duration:1,ease:"back.out(1.6)",delay:1 });
+    }, ref);
+    return () => ctx.revert();
+  }, []);
+  return (
+    <div ref={ref} className="slide bg-hero">
+      <div className="grid-lines" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
+      <Orbs v={0}/>
+      <SW style={{ textAlign:"center" }}>
+        <span className="s27i chip chip-purple" style={{ marginBottom:16,display:"inline-flex" }}>آفاق البحث المستقبلية</span>
+        <h2 className="s27i gt-purple" style={{ fontSize:"clamp(1.6rem,3.5vw,2.6rem)",fontWeight:900,marginBottom:10 }}>مستقبل البحث في التدقيق الداخلي</h2>
+        <div className="s27i accent accent-purple" style={{ margin:"0 auto 28px" }}/>
+        <div style={{ display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(260px,1fr))",gap:14,maxWidth:900,margin:"0 auto 32px",textAlign:"right" }}>
           {[
-            {
-              num: "الثانية",
-              title: "يساهم التدقيق في تقليص الأخطاء والتجاوزات ✔️",
-              reason: "حالة Time Sheet دليل ميداني على سد ثغرات الاختلاس وفرض إجراءات وعقوبات.",
-              color: "#0ea5e9",
-            },
-            {
-              num: "الثالثة",
-              title: "يساهم التدقيق في ترشيد التكاليف وتحسين الموارد ✔️",
-              reason: "معالجة مواطن الهدر في التشوين والتفريغ وتحسين كفاءة الموارد البشرية والمادية.",
-              color: "#7c3aed",
-            },
-          ].map((hyp) => (
-            <div key={hyp.num} className="reveal-up glass-card" style={{ padding: "24px 28px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
-                <div className="check-badge">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                    <path d="M2.5 7L5.5 10L11.5 4" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </div>
-                <div style={{ fontWeight: 700, color: "#1e293b" }}>{hyp.title}</div>
-              </div>
-              <div style={{ background: `${hyp.color}0a`, borderRadius: 10, padding: "12px 16px", borderRight: `3px solid ${hyp.color}` }}>
-                <p style={{ color: "#475569", fontSize: "0.9rem", lineHeight: 1.7 }}>{hyp.reason}</p>
-              </div>
+            { icon:"🤖",text:"أثر الذكاء الاصطناعي في تطوير التدقيق الداخلي والكشف عن الاحتيال" },
+            { icon:"💻",text:"التدقيق الداخلي في ظل التحول الرقمي للمؤسسات الجزائرية" },
+            { icon:"🌱",text:"دور التدقيق في تحسين الأداء غير المالي (ESG)" },
+            { icon:"⚓",text:"التدقيق وإدارة المخاطر المؤسسية (ERM) في قطاع الموانئ" },
+            { icon:"🔬",text:"التدقيق الداخلي ومكافحة الفساد في المؤسسات العمومية الجزائرية" },
+            { icon:"📊",text:"دراسة كمية مقارنة باستخدام نماذج إحصائية متقدمة" },
+          ].map((p,i)=>(
+            <div key={i} className="s27i glass lift" style={{ padding:"20px 18px",borderRadius:16,display:"flex",gap:12,alignItems:"flex-start" }}>
+              <div style={{ fontSize:"1.4rem",flexShrink:0 }}>{p.icon}</div>
+              <p style={{ color:"#334155",lineHeight:1.65,fontSize:"0.87rem" }}>{p.text}</p>
             </div>
           ))}
         </div>
-      </div>
-    </Section>
-  );
-}
-
-// Slide 23 — Hypothesis Testing 4 + Main
-function Slide23() {
-  return (
-    <Section id="slide-23" bg="from-white via-violet-50 to-sky-50" orbVariant={0}>
-      <div className="slide-content">
-        <span className="section-badge">23 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-purple">اختبار الفرضيات</span>
-        </div>
-        <h2 className="reveal-up gradient-text-purple" style={{ fontSize: "clamp(1.4rem, 3vw, 2.1rem)", fontWeight: 800, marginBottom: 24 }}>
-          الفرضية الرابعة والرئيسية
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 28, background: "linear-gradient(90deg, #7c3aed, #ec4899)" }} />
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 800 }}>
-          <div className="reveal-up glass-card" style={{ padding: "24px 28px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
-              <div className="check-badge">
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                  <path d="M2.5 7L5.5 10L11.5 4" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </div>
-              <div style={{ fontWeight: 700, color: "#1e293b" }}>
-                الفرضية الرابعة: يساهم التدقيق في تحسين جودة المعلومات واتخاذ القرارات ✔️
-              </div>
-            </div>
-            <p style={{ color: "#475569", fontSize: "0.9rem", lineHeight: 1.7, paddingRight: 44 }}>
-              تقارير دورية موثوقة تُبنى عليها قرارات الإدارة العليا على أسس علمية سليمة.
-            </p>
-          </div>
-
-          <div className="reveal-up glass-card" style={{ padding: "28px 32px", background: "linear-gradient(135deg, rgba(14,165,233,0.07), rgba(139,92,246,0.07))" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
-              <div
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: "50%",
-                  background: "linear-gradient(135deg, #0ea5e9, #7c3aed)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                  boxShadow: "0 4px 12px rgba(14,165,233,0.3)",
-                }}
-              >
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path d="M2.5 8L6 11.5L13.5 4" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </div>
-              <div style={{ fontWeight: 800, fontSize: "1.05rem", color: "#1e293b" }}>
-                الفرضية الرئيسية — محققة ✔️
-              </div>
-            </div>
-            <p style={{ color: "#475569", lineHeight: 1.8, fontSize: "0.93rem", paddingRight: 48 }}>
-              يساهم التدقيق الداخلي في تحسين الأداء المالي، بناءً على قبول الفرضيات الأربع وما أكدته الدراسة الميدانية بمؤسسة ميناء وهران.
-            </p>
+        <div className="s27f">
+          <div style={{ display:"inline-flex",alignItems:"center",gap:14,padding:"14px 36px",background:"linear-gradient(135deg,#0ea5e9,#7c3aed)",borderRadius:999,boxShadow:"0 12px 36px rgba(14,165,233,0.32)" }}>
+            <span style={{ color:"white",fontWeight:800,fontSize:"1.05rem" }}>شكرًا على الاهتمام</span>
           </div>
         </div>
-      </div>
-    </Section>
+      </SW>
+    </div>
   );
 }
 
-// Slide 24 — Conclusion
-function Slide24() {
-  const points = [
-    "تعزيز الرقابة الداخلية.",
-    "تقليل الأخطاء والتجاوزات.",
-    "ترشيد التكاليف.",
-    "تحسين جودة المعلومات المالية واتخاذ القرارات.",
-  ];
-  return (
-    <Section id="slide-24" bg="from-sky-50 via-white to-violet-50" orbVariant={2} showGrid>
-      <div className="slide-content">
-        <span className="section-badge">24 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-blue">الخاتمة</span>
-        </div>
-        <h2 className="reveal-up gradient-text-blue" style={{ fontSize: "clamp(1.5rem, 3.5vw, 2.4rem)", fontWeight: 800, marginBottom: 24 }}>
-          خلاصة الدراسة
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 28 }} />
+// ─── Slide Definitions ────────────────────────────────────────────────────────
+const SLIDE_COMPONENTS = [
+  S01, S02, S03, S04, S05, S06, S07, S08, S09, S10,
+  S11, S12, S13, S14, S15, S16, S17, S18, S19, S20,
+  () => <SHyp items={[{ title:"الفرضية الأولى: يساهم التدقيق في تعزيز الرقابة الداخلية ✔️", reason:"اعتماد مصفوفة المخاطر وبرنامج سنوي وخضوع المخرجات للجنة التدقيق، مما يضمن رقابة فعالة ومستمرة." }]}/>,
+  () => <SHyp items={[{ title:"الفرضية الثانية: يساهم التدقيق في تقليص الأخطاء والتجاوزات ✔️", reason:"حالة Time Sheet دليل ميداني على سد ثغرات الاختلاس وفرض إجراءات وعقوبات." },{ title:"الفرضية الثالثة: يساهم التدقيق في ترشيد التكاليف وتحسين الموارد ✔️", reason:"معالجة مواطن الهدر في التشوين والتفريغ وتحسين كفاءة الموارد." }]}/>,
+  () => <SHyp items={[{ title:"الفرضية الرابعة: يساهم التدقيق في تحسين جودة المعلومات واتخاذ القرارات ✔️", reason:"تقارير دورية موثوقة تُبنى عليها قرارات الإدارة العليا." },{ title:"الفرضية الرئيسية محققة ✔️ — يساهم التدقيق الداخلي في تحسين الأداء المالي", reason:"بناءً على قبول الفرضيات الأربع وما أكدته الدراسة الميدانية بمؤسسة ميناء وهران." }]}/>,
+  S24, S25, S26, S27,
+] as const;
 
-        <div style={{ maxWidth: 800 }}>
-          <div className="reveal-up glass-card" style={{ padding: "28px 32px", marginBottom: 20 }}>
-            <p style={{ lineHeight: 2, color: "#334155", fontSize: "0.97rem" }}>
-              من خلال هذه الدراسة التي تناولت أثر التدقيق الداخلي على تحسين الأداء المالي للمؤسسات الاقتصادية، عبر دراسة حالة مؤسسة ميناء وهران، توصلنا إلى أن التدقيق الداخلي يُمثّل <strong style={{ color: "#0284c7" }}>آلية أساسية</strong> في تحسين الأداء المالي، من خلال دوره المحوري في:
-            </p>
-          </div>
+const TOTAL = SLIDE_COMPONENTS.length;
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 12 }}>
-            {points.map((p, i) => (
-              <div key={i} className="reveal-up glass-card-darker hover-lift" style={{ padding: "18px", display: "flex", gap: 10, alignItems: "flex-start" }}>
-                <div className="check-badge" style={{ width: 22, height: 22, marginTop: 2 }}>
-                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                    <path d="M1.5 5L4 7.5L8.5 2.5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </div>
-                <span style={{ color: "#334155", fontSize: "0.88rem", lineHeight: 1.5 }}>{p}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-// Slide 25 — Conclusion 2
-function Slide25() {
-  const pillars = [
-    { label: "الاستقلالية", icon: "⚖️", color: "#0ea5e9" },
-    { label: "المقاربة المبنية على المخاطر", icon: "🎯", color: "#7c3aed" },
-    { label: "التكامل مع آليات الحوكمة", icon: "🔗", color: "#10b981" },
-  ];
-  return (
-    <Section id="slide-25" bg="from-violet-50 via-white to-purple-50" orbVariant={3}>
-      <div className="slide-content">
-        <span className="section-badge">25 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-purple">الخاتمة — تابع</span>
-        </div>
-        <h2 className="reveal-up gradient-text-purple" style={{ fontSize: "clamp(1.4rem, 3vw, 2.1rem)", fontWeight: 800, marginBottom: 24 }}>
-          نموذج حديث للتدقيق الداخلي
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 28, background: "linear-gradient(90deg, #7c3aed, #ec4899)" }} />
-
-        <div className="reveal-up glass-card" style={{ padding: "28px 32px", maxWidth: 820, marginBottom: 24 }}>
-          <p style={{ lineHeight: 2, color: "#334155", fontSize: "0.96rem" }}>
-            وقد تأكد ميدانيًا أن مؤسسة ميناء وهران تسير في اتجاه تبني نموذج حديث للتدقيق الداخلي، قائم على ثلاثة ركائز أساسية:
-          </p>
-        </div>
-
-        <div style={{ display: "flex", gap: 16, flexWrap: "wrap", maxWidth: 820, marginBottom: 24 }}>
-          {pillars.map((p) => (
-            <div key={p.label} className="reveal-up glass-card hover-lift float-anim" style={{ flex: "1 1 200px", padding: "28px 20px", textAlign: "center" }}>
-              <div style={{ fontSize: "2rem", marginBottom: 12 }}>{p.icon}</div>
-              <div style={{ fontWeight: 700, color: p.color, fontSize: "0.92rem" }}>{p.label}</div>
-            </div>
-          ))}
-        </div>
-
-        <div className="reveal-up glass-card" style={{ padding: "20px 28px", maxWidth: 820, background: "linear-gradient(135deg, rgba(14,165,233,0.07), rgba(139,92,246,0.07))", borderRight: "4px solid", borderImage: "linear-gradient(180deg, #0ea5e9, #a78bfa) 1" }}>
-          <p style={{ color: "#334155", fontStyle: "italic", lineHeight: 1.8, fontWeight: 500 }}>
-            «مما يجعل التدقيق الداخلي شريكًا استراتيجيًا لا غنى عنه في منظومة الحوكمة المؤسسية الحديثة»
-          </p>
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-// Slide 26 — Obstacles
-function Slide26() {
-  const obstacles = [
-    "قلة المعلومات والبيانات الرقمية، نظرًا لحداثة ترقية خلية التدقيق إلى مستوى مديرية.",
-    "صعوبة الوصول إلى بعض المعلومات بسبب غياب الرقمنة في مديرية التدقيق الداخلي.",
-    "قِصر المدة المخصصة للتربص الميداني.",
-  ];
-  return (
-    <Section id="slide-26" bg="from-white via-sky-50 to-cyan-50" orbVariant={0}>
-      <div className="slide-content">
-        <span className="section-badge">26 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-teal">معوقات الدراسة</span>
-        </div>
-        <h2 className="reveal-up gradient-text-blue" style={{ fontSize: "clamp(1.4rem, 3vw, 2.1rem)", fontWeight: 800, marginBottom: 24 }}>
-          التحديات والمعوقات
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 28 }} />
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 760 }}>
-          {obstacles.map((o, i) => (
-            <div key={i} className="reveal-up glass-card hover-lift" style={{ padding: "22px 26px", display: "flex", gap: 16, alignItems: "flex-start" }}>
-              <div
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 10,
-                  background: "rgba(239,68,68,0.1)",
-                  border: "1px solid rgba(239,68,68,0.2)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                  fontSize: "1rem",
-                }}
-              >
-                ⚠️
-              </div>
-              <p style={{ color: "#334155", lineHeight: 1.75, fontSize: "0.93rem" }}>{o}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-// Slide 27 — Future Perspectives
-function Slide27() {
-  const perspectives = [
-    { icon: "🤖", text: "أثر الذكاء الاصطناعي والتعلّم الآلي في تطوير ممارسات التدقيق الداخلي والكشف عن الاحتيال." },
-    { icon: "💻", text: "التدقيق الداخلي في ظل التحول الرقمي للمؤسسات الاقتصادية الجزائرية." },
-    { icon: "🌱", text: "دور التدقيق الداخلي في تحسين الأداء غير المالي (ESG)." },
-    { icon: "⚓", text: "التدقيق الداخلي وإدارة المخاطر المؤسسية الشاملة (ERM) في قطاع الموانئ الجزائرية." },
-    { icon: "🔬", text: "التدقيق الداخلي ومكافحة الفساد المالي والإداري في المؤسسات العمومية الجزائرية." },
-    { icon: "📊", text: "دراسة كمية مقارنة باستخدام نماذج إحصائية متقدمة على عينة موسعة من المؤسسات الجزائرية." },
-  ];
-  return (
-    <Section id="slide-27" bg="from-sky-50 via-violet-50 to-purple-50" orbVariant={2} showGrid>
-      <div className="slide-content" style={{ textAlign: "center" }}>
-        <span className="section-badge">27 / 27</span>
-        <div className="reveal-up" style={{ marginBottom: 12 }}>
-          <span className="chip chip-purple">آفاق البحث المستقبلية</span>
-        </div>
-        <h2 className="reveal-up gradient-text-purple" style={{ fontSize: "clamp(1.5rem, 3.5vw, 2.4rem)", fontWeight: 800, marginBottom: 24 }}>
-          مستقبل البحث في التدقيق الداخلي
-        </h2>
-        <div className="accent-line reveal-up" style={{ marginBottom: 28, background: "linear-gradient(90deg, #7c3aed, #ec4899)", margin: "0 auto 28px" }} />
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 14, maxWidth: 900, margin: "0 auto", textAlign: "right" }}>
-          {perspectives.map((p, i) => (
-            <div key={i} className="reveal-up glass-card hover-lift" style={{ padding: "20px 20px", display: "flex", gap: 12, alignItems: "flex-start" }}>
-              <div style={{ fontSize: "1.4rem", flexShrink: 0 }}>{p.icon}</div>
-              <p style={{ color: "#334155", lineHeight: 1.65, fontSize: "0.87rem" }}>{p.text}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* Final message */}
-        <div className="reveal-up" style={{ marginTop: 32 }}>
-          <div
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 12,
-              padding: "12px 28px",
-              background: "linear-gradient(135deg, #0ea5e9, #7c3aed)",
-              borderRadius: 999,
-              boxShadow: "0 8px 24px rgba(14,165,233,0.3)",
-            }}
-          >
-            <span style={{ color: "white", fontWeight: 700, fontSize: "0.95rem" }}>شكرًا على الاهتمام</span>
-          </div>
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-// ─── Main App ────────────────────────────────────────────────────────────────────
+// ─── Presentation Engine ──────────────────────────────────────────────────────
 export default function App() {
   const [loaded, setLoaded] = useState(false);
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [scrollPct, setScrollPct] = useState(0);
-  const [showScrollHint, setShowScrollHint] = useState(true);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [current, setCurrent] = useState(0);
+  const busy = useRef(false);
+  // One ref per slide wrapper div
+  const slideRefs = useRef<(HTMLDivElement | null)[]>(Array(TOTAL).fill(null));
 
-  // Scroll progress & current slide tracker
+  const go = useCallback((dir: "next" | "prev") => {
+    if (busy.current) return;
+    const next = dir === "next" ? current + 1 : current - 1;
+    if (next < 0 || next >= TOTAL) return;
+    busy.current = true;
+
+    const tr = buildTransition(next, dir === "next");
+    const outEl = slideRefs.current[current];
+    const inEl  = slideRefs.current[next];
+    if (!outEl || !inEl) { busy.current = false; return; }
+
+    // Bring incoming above the outgoing, set initial position
+    gsap.set(inEl, { ...tr.inFrom, display: "flex", zIndex: 3, pointerEvents: "none" });
+    gsap.set(outEl, { zIndex: 2, pointerEvents: "none" });
+
+    gsap.timeline({
+      defaults: { duration: 0.54, ease: "power3.inOut" },
+      onComplete: () => {
+        // Reset outgoing to hidden
+        gsap.set(outEl, { display: "none", zIndex: 1, x: 0, y: 0, scale: 1, filter: "blur(0px)", opacity: 1 });
+        gsap.set(inEl,  { zIndex: 2, x: 0, y: 0, scale: 1, filter: "blur(0px)", opacity: 1, pointerEvents: "auto" });
+        setCurrent(next);
+        busy.current = false;
+      },
+    })
+    .to(outEl, tr.out, 0)
+    .to(inEl,  { x: 0, y: 0, opacity: 1, scale: 1, filter: "blur(0px)" }, 0.05);
+  }, [current]);
+
+  const jumpTo = useCallback((idx: number) => {
+    if (idx === current || busy.current) return;
+    const dir = idx > current ? "next" : "prev";
+    busy.current = false; // allow
+    const savedCurrent = current;
+    setCurrent(idx); // temporarily update to allow go() to work
+    // manually trigger go logic
+    const tr = buildTransition(idx, dir === "next");
+    const outEl = slideRefs.current[savedCurrent];
+    const inEl  = slideRefs.current[idx];
+    if (!outEl || !inEl) return;
+    busy.current = true;
+    gsap.set(inEl, { ...tr.inFrom, display: "flex", zIndex: 3, pointerEvents: "none" });
+    gsap.set(outEl, { zIndex: 2, pointerEvents: "none" });
+    gsap.timeline({
+      defaults: { duration: 0.54, ease: "power3.inOut" },
+      onComplete: () => {
+        gsap.set(outEl, { display: "none", zIndex: 1, x: 0, y: 0, scale: 1, filter: "blur(0px)", opacity: 1 });
+        gsap.set(inEl,  { zIndex: 2, x: 0, y: 0, scale: 1, filter: "blur(0px)", opacity: 1, pointerEvents: "auto" });
+        busy.current = false;
+      },
+    })
+    .to(outEl, tr.out, 0)
+    .to(inEl,  { x: 0, y: 0, opacity: 1, scale: 1, filter: "blur(0px)" }, 0.05);
+  }, [current]);
+
+  // Keyboard / wheel / touch
   useEffect(() => {
     if (!loaded) return;
-    const onScroll = () => {
-      const scrollTop = window.scrollY;
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const pct = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
-      setScrollPct(pct);
-
-      // Determine current slide
-      const sections = document.querySelectorAll(".slide-section");
-      let current = 0;
-      sections.forEach((sec, i) => {
-        const rect = sec.getBoundingClientRect();
-        if (rect.top <= window.innerHeight / 2) current = i;
-      });
-      setCurrentSlide(current);
-
-      if (scrollTop > 200) setShowScrollHint(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (["ArrowRight","ArrowDown"," "].includes(e.key)) { e.preventDefault(); go("next"); }
+      if (["ArrowLeft","ArrowUp"].includes(e.key))         { e.preventDefault(); go("prev"); }
     };
+    let lastWhl = 0;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const now = Date.now(); if (now - lastWhl < 780) return; lastWhl = now;
+      if (e.deltaY > 0) go("next"); else go("prev");
+    };
+    let ty = 0;
+    const onTS = (e: TouchEvent) => { ty = e.touches[0].clientY; };
+    const onTE = (e: TouchEvent) => { const d = ty - e.changedTouches[0].clientY; if (Math.abs(d) > 50) { if (d > 0) go("next"); else go("prev"); } };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("wheel",   onWheel, { passive: false });
+    window.addEventListener("touchstart", onTS);
+    window.addEventListener("touchend",   onTE);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("wheel",   onWheel);
+      window.removeEventListener("touchstart", onTS);
+      window.removeEventListener("touchend",   onTE);
+    };
+  }, [loaded, go]);
 
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [loaded]);
-
-  // GSAP scroll animations
-  useEffect(() => {
-    if (!loaded) return;
-
-    // Small delay to ensure DOM is ready
-    const t = setTimeout(() => {
-      const revealEls = document.querySelectorAll(
-        ".reveal-up, .reveal-left, .reveal-right, .reveal-fade, .reveal-scale"
-      );
-
-      revealEls.forEach((el) => {
-        const type = el.classList.contains("reveal-up")
-          ? "up"
-          : el.classList.contains("reveal-left")
-          ? "left"
-          : el.classList.contains("reveal-right")
-          ? "right"
-          : el.classList.contains("reveal-scale")
-          ? "scale"
-          : "fade";
-
-        const fromProps: Record<string, unknown> = { opacity: 0, duration: 0.8, ease: "power3.out" };
-        if (type === "up") { fromProps.y = 40; fromProps.duration = 0.9; }
-        if (type === "left") { fromProps.x = -40; }
-        if (type === "right") { fromProps.x = 40; }
-        if (type === "scale") { fromProps.scale = 0.92; fromProps.duration = 1; }
-
-        gsap.from(el, {
-          ...fromProps,
-          scrollTrigger: {
-            trigger: el,
-            start: "top 88%",
-            toggleActions: "play none none reverse",
-          },
-        });
-      });
-    }, 100);
-
-    return () => clearTimeout(t);
-  }, [loaded]);
-
-  // Navigate to slide
-  const goToSlide = (i: number) => {
-    const sections = document.querySelectorAll(".slide-section");
-    if (sections[i]) {
-      sections[i].scrollIntoView({ behavior: "smooth" });
-    }
+  const toggleFS = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
   };
 
-  const slides = [
-    <Slide1 />, <Slide2 />, <Slide3 />, <Slide4 />, <Slide5 />,
-    <Slide6 />, <Slide7 />, <Slide8 />, <Slide9 />, <Slide10 />,
-    <Slide11 />, <Slide12 />, <Slide13 />, <Slide14 />, <Slide15 />,
-    <Slide16 />, <Slide17 />, <Slide18 />, <Slide19 />, <Slide20 />,
-    <Slide21 />, <Slide22 />, <Slide23 />, <Slide24 />, <Slide25 />,
-    <Slide26 />, <Slide27 />,
-  ];
+  if (!loaded) return <Loader onDone={() => setLoaded(true)} />;
 
   return (
-    <div className="pres-container" ref={containerRef}>
-      {/* Loading */}
-      {!loaded && <LoadingScreen onComplete={() => setLoaded(true)} />}
-
+    <div className="pres-shell" style={{ direction: "rtl" }}>
       {/* Progress bar */}
-      {loaded && <ProgressBar pct={scrollPct} />}
+      <div className="progress-bar">
+        <div className="progress-fill" style={{ width: `${((current + 1) / TOTAL) * 100}%` }} />
+      </div>
 
-      {/* Navigation */}
-      {loaded && <Navigation current={currentSlide} total={SLIDES_COUNT} onGo={goToSlide} />}
+      {/* All slides pre-rendered; only current is display:flex, others display:none */}
+      {SLIDE_COMPONENTS.map((Comp, i) => (
+        <div
+          key={i}
+          ref={el => { slideRefs.current[i] = el; }}
+          style={{
+            position: "absolute", inset: 0,
+            display: i === 0 ? "flex" : "none",
+            zIndex: i === 0 ? 2 : 1,
+            willChange: "transform, opacity, filter",
+          }}
+        >
+          <Comp />
+        </div>
+      ))}
 
-      {/* Slides */}
-      <main>
-        {slides.map((slide, i) => (
-          <div key={i}>{slide}</div>
-        ))}
-      </main>
+      {/* Nav dots (up to 9 visible) */}
+      <div className="nav-dots">
+        {Array.from({ length: Math.min(9, TOTAL) }, (_, i) => {
+          const offset = Math.max(0, Math.min(current - 4, TOTAL - 9));
+          const idx = offset + i;
+          return <button key={idx} className={`nav-dot ${idx === current ? "active" : ""}`} onClick={() => jumpTo(idx)} />;
+        })}
+      </div>
 
-      {/* Scroll Indicator */}
-      {loaded && showScrollHint && <ScrollIndicator />}
+      {/* Arrow buttons */}
+      <div className="nav-arrows">
+        <button className="nav-btn" onClick={() => go("prev")} disabled={current === 0}>
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 2L5 7L9 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+        </button>
+        <button className="nav-btn" onClick={() => go("next")} disabled={current === TOTAL - 1}>
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 2L9 7L5 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+        </button>
+      </div>
+
+      {/* Counter */}
+      <div className="slide-counter">{String(current + 1).padStart(2, "0")} / {String(TOTAL).padStart(2, "0")}</div>
+
+      {/* Fullscreen */}
+      <button className="fullscreen-btn" onClick={toggleFS}>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M1 5V2H4M12 2H15V5M15 11V14H12M4 14H1V11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      </button>
+
+      {/* First slide hint */}
+      {current === 0 && (
+        <div style={{ position:"fixed",bottom:68,left:"50%",transform:"translateX(-50%)",zIndex:200,display:"flex",alignItems:"center",gap:7,opacity:0.45,fontFamily:"'Inter',sans-serif",fontSize:"0.67rem",color:"#64748b",letterSpacing:"0.06em",pointerEvents:"none" }}>
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M5 2L9 6.5L5 11" stroke="#94a3b8" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          استخدم الأسهم أو عجلة الفأرة للتنقل
+        </div>
+      )}
     </div>
   );
 }
