@@ -998,11 +998,29 @@ const SLIDE_COMPONENTS = [
 
 const TOTAL = SLIDE_COMPONENTS.length;
 
+// ─── Desktop Scale Hook ────────────────────────────────────────────────────────
+function usePresentationScale(canvasW = 1280, canvasH = 720) {
+  const [scale, setScale] = useState(1);
+  useEffect(() => {
+    const calc = () => {
+      const sw = window.innerWidth;
+      const sh = window.innerHeight;
+      const padding = 32;
+      setScale(Math.min((sw - padding) / canvasW, (sh - padding) / canvasH));
+    };
+    calc();
+    window.addEventListener("resize", calc);
+    return () => window.removeEventListener("resize", calc);
+  }, [canvasW, canvasH]);
+  return scale;
+}
+
 // ─── Presentation Engine ──────────────────────────────────────────────────────
 export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [current, setCurrent] = useState(0);
   const busy = useRef(false);
+  const scale = usePresentationScale();
   // One ref per slide wrapper div
   const slideRefs = useRef<(HTMLDivElement | null)[]>(Array(TOTAL).fill(null));
 
@@ -1098,61 +1116,67 @@ export default function App() {
 
   return (
     <div className="pres-shell" style={{ direction: "rtl" }}>
-      {/* Progress bar */}
-      <div className="progress-bar">
-        <div className="progress-fill" style={{ width: `${((current + 1) / TOTAL) * 100}%` }} />
-      </div>
-
-      {/* All slides pre-rendered; only current is display:flex, others display:none */}
-      {SLIDE_COMPONENTS.map((Comp, i) => (
-        <div
-          key={i}
-          ref={el => { slideRefs.current[i] = el; }}
-          style={{
-            position: "absolute", inset: 0,
-            display: i === 0 ? "flex" : "none",
-            zIndex: i === 0 ? 2 : 1,
-            willChange: "transform, opacity, filter",
-          }}
-        >
-          <Comp />
-        </div>
-      ))}
-
-      {/* Nav dots (up to 9 visible) */}
-      <div className="nav-dots">
-        {Array.from({ length: Math.min(9, TOTAL) }, (_, i) => {
-          const offset = Math.max(0, Math.min(current - 4, TOTAL - 9));
-          const idx = offset + i;
-          return <button key={idx} className={`nav-dot ${idx === current ? "active" : ""}`} onClick={() => jumpTo(idx)} />;
-        })}
-      </div>
-
-      {/* Arrow buttons */}
-      <div className="nav-arrows">
-        <button className="nav-btn" onClick={() => go("prev")} disabled={current === 0}>
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 2L5 7L9 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-        </button>
-        <button className="nav-btn" onClick={() => go("next")} disabled={current === TOTAL - 1}>
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 2L9 7L5 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-        </button>
-      </div>
-
-      {/* Counter */}
-      <div className="slide-counter">{String(current + 1).padStart(2, "0")} / {String(TOTAL).padStart(2, "0")}</div>
-
-      {/* Fullscreen */}
-      <button className="fullscreen-btn" onClick={toggleFS}>
+      {/* Fullscreen button — outside canvas, fixed to viewport */}
+      <button className="fullscreen-btn" onClick={toggleFS} style={{ position:"fixed" }}>
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M1 5V2H4M12 2H15V5M15 11V14H12M4 14H1V11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
       </button>
 
-      {/* First slide hint */}
-      {current === 0 && (
-        <div style={{ position:"fixed",bottom:68,left:"50%",transform:"translateX(-50%)",zIndex:200,display:"flex",alignItems:"center",gap:7,opacity:0.45,fontFamily:"'Inter',sans-serif",fontSize:"0.67rem",color:"#64748b",letterSpacing:"0.06em",pointerEvents:"none" }}>
-          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M5 2L9 6.5L5 11" stroke="#94a3b8" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
-          استخدم الأسهم أو عجلة الفأرة للتنقل
+      {/* 16:9 scaled canvas */}
+      <div
+        className="pres-canvas"
+        style={{ transform: `scale(${scale})` }}
+      >
+        {/* Progress bar */}
+        <div className="progress-bar" style={{ position:"absolute" }}>
+          <div className="progress-fill" style={{ width: `${((current + 1) / TOTAL) * 100}%` }} />
         </div>
-      )}
+
+        {/* All slides pre-rendered; only current is display:flex, others display:none */}
+        {SLIDE_COMPONENTS.map((Comp, i) => (
+          <div
+            key={i}
+            ref={el => { slideRefs.current[i] = el; }}
+            style={{
+              position: "absolute", inset: 0,
+              display: i === 0 ? "flex" : "none",
+              zIndex: i === 0 ? 2 : 1,
+              willChange: "transform, opacity, filter",
+            }}
+          >
+            <Comp />
+          </div>
+        ))}
+
+        {/* Nav dots (up to 9 visible) */}
+        <div className="nav-dots" style={{ position:"absolute" }}>
+          {Array.from({ length: Math.min(9, TOTAL) }, (_, i) => {
+            const offset = Math.max(0, Math.min(current - 4, TOTAL - 9));
+            const idx = offset + i;
+            return <button key={idx} className={`nav-dot ${idx === current ? "active" : ""}`} onClick={() => jumpTo(idx)} />;
+          })}
+        </div>
+
+        {/* Arrow buttons */}
+        <div className="nav-arrows" style={{ position:"absolute" }}>
+          <button className="nav-btn" onClick={() => go("prev")} disabled={current === 0}>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 2L5 7L9 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          </button>
+          <button className="nav-btn" onClick={() => go("next")} disabled={current === TOTAL - 1}>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 2L9 7L5 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          </button>
+        </div>
+
+        {/* Counter */}
+        <div className="slide-counter" style={{ position:"absolute" }}>{String(current + 1).padStart(2, "0")} / {String(TOTAL).padStart(2, "0")}</div>
+
+        {/* First slide hint */}
+        {current === 0 && (
+          <div style={{ position:"absolute",bottom:68,left:"50%",transform:"translateX(-50%)",zIndex:200,display:"flex",alignItems:"center",gap:7,opacity:0.45,fontFamily:"'Inter',sans-serif",fontSize:"0.67rem",color:"#64748b",letterSpacing:"0.06em",pointerEvents:"none" }}>
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M5 2L9 6.5L5 11" stroke="#94a3b8" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            استخدم الأسهم أو عجلة الفأرة للتنقل
+          </div>
+        )}
+      </div>
     </div>
   );
 }
