@@ -1121,10 +1121,11 @@ export default function App() {
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M1 5V2H4M12 2H15V5M15 11V14H12M4 14H1V11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
       </button>
 
-      {/* 16:9 scaled canvas */}
+      {/* 16:9 scaled canvas — click to fullscreen */}
       <div
         className="pres-canvas"
-        style={{ transform: `scale(${scale})` }}
+        style={{ transform: `scale(${scale})`, cursor: "pointer" }}
+        onDoubleClick={toggleFS}
       >
         {/* Progress bar */}
         <div className="progress-bar" style={{ position:"absolute" }}>
