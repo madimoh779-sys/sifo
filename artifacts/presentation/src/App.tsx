@@ -151,6 +151,7 @@ function S01() {
     <div ref={ref} className="slide bg-hero">
       <div className="grid-lines" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
       <Orbs v={0}/><Floaters v={0}/>
+      {/* 🖼 IMAGE_PROMPT: "Corporate internal audit overview, senior executive reviewing financial governance documents in a modern glass-walled office, soft blue ambient light, aerial cinematic perspective, light pastel background, minimal corporate photography, 16:9 widescreen" */}
       <SlideImg src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=900&q=80" bgColor="#e8f4ff" side="left" />
       <SW style={{ textAlign:"center" }}>
         <div className="s01i" style={{ marginBottom:24 }}><span className="chip chip-blue">السنة الجامعية 2025 / 2026</span></div>
@@ -207,6 +208,7 @@ function S02() {
             </div>
           </div>
           <div className="s02r" style={{ flex:"1 1 220px",display:"flex",justifyContent:"center",alignItems:"center" }}>
+            {/* 🖼 IMAGE_PROMPT: "Audit analyst examining structured financial reports and compliance documents on a clean modern desk, organized binders and open laptop with data charts, natural daylight through office window, light neutral tones, professional documentary photography style" */}
             <div className="anim-float" style={{ width:280,height:340,borderRadius:24,overflow:"hidden",boxShadow:"0 24px 64px rgba(14,165,233,0.22),0 4px 16px rgba(0,0,0,0.1)" }}>
               <img src="https://images.unsplash.com/photo-1568992688065-536aad8a12f6?auto=format&fit=crop&w=600&q=80" alt="" style={{ width:"100%",height:"100%",objectFit:"cover" }} />
             </div>
@@ -233,6 +235,7 @@ function S03() {
   return (
     <div ref={ref} className="slide bg-lavender">
       <Orbs v={2}/><Floaters v={2}/>
+      {/* 🖼 IMAGE_PROMPT: "Corporate governance concept, transparent glass padlock resting on bright financial papers, trust and internal control metaphor, soft purple and white tones, clean studio lighting, futuristic minimal product photography, light lavender background" */}
       <SlideImg src="https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=900&q=80" bgColor="#f0e8ff" side="left" />
       <SW>
         <span className="chip chip-purple" style={{ marginBottom:16,display:"inline-flex" }}>أهمية الموضوع</span>
@@ -264,6 +267,7 @@ function S04() {
     <div ref={ref} className="slide bg-sky">
       <div className="grid-lines" style={{ position:"absolute",inset:0,opacity:0.55 }}/>
       <Orbs v={3}/>
+      {/* 🖼 IMAGE_PROMPT: "Structured presentation agenda layout, colorful numbered roadmap cards arranged on a bright modern whiteboard in a sunlit conference room, organized planning concept, top-down flat lay, soft blue and white palette, corporate project planning style" */}
       <SlideImg src="https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?auto=format&fit=crop&w=900&q=80" bgColor="#e8f5ff" side="left" />
       <SW style={{ textAlign:"center" }}>
         <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>خطة العرض</span>
@@ -291,6 +295,7 @@ function S05() {
   return (
     <div ref={ref} className="slide bg-ice">
       <Orbs v={0}/><div className="dot-grid" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
+      {/* 🖼 IMAGE_PROMPT: "Academic researcher studying open financial books with a magnifying glass beside printed charts and research notes, clean study desk, warm diffused light, ivory and steel-blue tones, investigation and problem identification concept, scholarly minimal style" */}
       <SlideImg src="https://images.unsplash.com/photo-1481627834876-b7833e8f5a27?auto=format&fit=crop&w=900&q=80" bgColor="#f5f9fc" side="left" />
       <SW style={{ maxWidth:820 }}>
         <span className="s05i chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>المقدمة</span>
@@ -318,6 +323,7 @@ function S06() {
   return (
     <div ref={ref} className="slide bg-mint">
       <Orbs v={1}/>
+      {/* 🖼 IMAGE_PROMPT: "Collaborative brainstorming session in a bright modern conference room, diverse team gathered around a glass table with research question cards and sticky notes, open discussion atmosphere, mint green and white tones, corporate teamwork photography, natural light" */}
       <SlideImg src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80" bgColor="#e8faf0" side="left" />
       <SW>
         <span className="chip chip-teal" style={{ marginBottom:16,display:"inline-flex" }}>الأسئلة الفرعية</span>
@@ -351,6 +357,7 @@ function S07() {
   return (
     <div ref={ref} className="slide bg-lavender">
       <Orbs v={2}/><Floaters v={2}/>
+      {/* 🖼 IMAGE_PROMPT: "Scientific hypothesis diagram, interconnected glowing data nodes and analytical charts floating above a luminous white surface, hypothesis validation concept, soft violet and white tones, futuristic 3D isometric infographic style, minimal corporate tech" */}
       <SlideImg src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=900&q=80" bgColor="#f0e8ff" side="left" />
       <SW>
         <div style={{ display:"flex",gap:32,flexWrap:"wrap" }}>
@@ -390,6 +397,7 @@ function S08() {
     <div ref={ref} className="slide bg-sky">
       <div className="grid-lines" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
       <Orbs v={3}/>
+      {/* 🖼 IMAGE_PROMPT: "Elegant academic library with neatly stacked financial theory books, open textbook with highlighted IIA standards and COSO framework text, warm desk lamp illuminating white pages, soft cream and sky-blue tones, scholarly knowledge concept, minimal academic photography" */}
       <SlideImg src="https://images.unsplash.com/photo-1481627834876-b7833e8f5a27?auto=format&fit=crop&w=900&q=80" bgColor="#e8f5ff" side="left" />
       <SW style={{ textAlign:"center" }}>
         <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>هيكل الدراسة</span>
@@ -425,6 +433,7 @@ function S09() {
   return (
     <div ref={ref} className="slide bg-pearl">
       <Orbs v={0}/>
+      {/* 🖼 IMAGE_PROMPT: "Multi-layer financial performance dashboard displaying ROA and ROE metrics with rising bar charts and trend lines on a translucent glass screen, corporate analytics overview, sky-blue and pearl-white tones, modern data visualization concept, clean minimal tech style" */}
       <SlideImg src="https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=900&q=80" bgColor="#f8fafc" side="left" />
       <SW>
         <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>هيكل الدراسة</span>
@@ -473,6 +482,7 @@ function S10() {
   return (
     <div ref={ref} className="slide bg-sky">
       <Orbs v={1}/>
+      {/* 🖼 IMAGE_PROMPT: "Circular audit lifecycle diagram in 3D isometric style, three connected phases — Planning, Execution, Reporting — shown as glowing arc segments, teal and sky-blue palette, white background, futuristic corporate process visualization, smooth gradient shading" */}
       <SlideImg src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=900&q=80" bgColor="#e8f5ff" side="left" />
       <SW>
         <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>ملخص الفصل الأول</span>
@@ -510,6 +520,7 @@ function S11() {
   return (
     <div ref={ref} className="slide bg-pearl">
       <Orbs v={3}/>
+      {/* 🖼 IMAGE_PROMPT: "Elegant horizontal three-step workflow timeline, numbered milestone cards connected by a clean progress bar, corporate process visualization on a bright pearl surface, crisp blue typography, subtle drop shadows, minimal flat infographic style, white background" */}
       <SlideImg src="https://images.unsplash.com/photo-1559526324-593bc073d938?auto=format&fit=crop&w=900&q=80" bgColor="#f8fafc" side="left" />
       <SW style={{ maxWidth:820 }}>
         <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>ملخص الفصل الأول — تابع</span>
@@ -545,6 +556,7 @@ function S12() {
   return (
     <div ref={ref} className="slide bg-lavender">
       <Orbs v={2}/>
+      {/* 🖼 IMAGE_PROMPT: "Financial performance metrics visualization, ROA and ROE upward trend lines and liquidity ratio gauges displayed on a sleek laptop screen placed on a white marble desk, purple and blue gradient accents, corporate finance analytics concept, clean minimal photography" */}
       <SlideImg src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=80" bgColor="#f0e8ff" side="left" />
       <SW>
         <span className="s12i chip chip-purple" style={{ marginBottom:16,display:"inline-flex" }}>ملخص الفصل الثاني</span>
@@ -590,6 +602,7 @@ function S13() {
   return (
     <div ref={ref} className="slide bg-ice">
       <Orbs v={0}/>
+      {/* 🖼 IMAGE_PROMPT: "Abstract network diagram showing two interconnected node clusters — Internal Audit and Financial Performance — linked by glowing integration lines on a white background, synergy and complementarity concept, ice-blue and soft teal palette, futuristic corporate data art" */}
       <SlideImg src="https://images.unsplash.com/photo-1639322537228-f710d846310a?auto=format&fit=crop&w=900&q=80" bgColor="#f5f9fc" side="left" />
       <SW style={{ textAlign:"center" }}>
         <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>ملخص الفصل الثاني — تابع</span>
@@ -621,6 +634,7 @@ function S14() {
     <div ref={ref} className="slide bg-sky">
       <div className="grid-lines" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
       <Orbs v={1}/>
+      {/* 🖼 IMAGE_PROMPT: "Scientific research methodology framework, structured grid of interconnected method cards — descriptive approach, analytical study, field survey — laid out on a clean light blue surface, academic planning concept, organized and precise, minimal corporate infographic style" */}
       <SlideImg src="https://images.unsplash.com/photo-1434030216411-0b793f4b6587?auto=format&fit=crop&w=900&q=80" bgColor="#e8f5ff" side="left" />
       <SW>
         <span className="chip chip-teal" style={{ marginBottom:16,display:"inline-flex" }}>منهجية الدراسة</span>
@@ -654,6 +668,7 @@ function S15() {
   return (
     <div ref={ref} className="slide bg-pearl">
       <Orbs v={2}/>
+      {/* 🖼 IMAGE_PROMPT: "Professional one-on-one interview in a modern corporate office, researcher holding a structured questionnaire across a clean desk from a subject, neutral daylight, pearl-white and soft blue tones, data collection concept, candid documentary corporate photography style" */}
       <SlideImg src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=900&q=80" bgColor="#f8fafc" side="left" />
       <SW>
         <span className="chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>أدوات جمع البيانات</span>
@@ -692,6 +707,7 @@ function S16() {
   return (
     <div ref={ref} className="slide bg-mint">
       <Orbs v={1}/>
+      {/* 🖼 IMAGE_PROMPT: "Aerial wide-angle photograph of a modern Mediterranean seaport at golden hour, organized container terminals and cargo ships at dock, vibrant blue ocean, clear sky, mint and teal tones, Entreprise Portuaire d'Oran introduction concept, dramatic cinematic overhead shot" */}
       <SlideImg src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=900&q=80" bgColor="#e8faf0" side="left" />
       <SW style={{ maxWidth:860 }}>
         <span className="s16i chip chip-teal" style={{ marginBottom:16,display:"inline-flex" }}>تعريف بالمؤسسة</span>
@@ -732,6 +748,7 @@ function S17() {
     <div ref={ref} className="slide bg-sky">
       <div className="dot-grid" style={{ position:"absolute",inset:0,opacity:0.6 }}/>
       <Orbs v={3}/>
+      {/* 🖼 IMAGE_PROMPT: "Corporate KPI dashboard for a port authority, showing employee count badge, capital figure card and DZORN international code chip, clean data tiles on a translucent blue-glass panel, teal and sky-blue gradient, operational statistics concept, futuristic minimal UI design" */}
       <SlideImg src="https://images.unsplash.com/photo-1578662996442-48f60103fc96?auto=format&fit=crop&w=900&q=80" bgColor="#e8f5ff" side="left" />
       <SW>
         <span className="chip chip-teal" style={{ marginBottom:16,display:"inline-flex" }}>EPO — معلومات عامة</span>
@@ -771,6 +788,7 @@ function S18() {
   return (
     <div ref={ref} className="slide bg-lavender">
       <Orbs v={2}/>
+      {/* 🖼 IMAGE_PROMPT: "Research findings summary presentation, clean result cards with tick marks and concise insight text laid out on a soft lavender surface, academic achievement and conclusion concept, purple and white palette, flat-lay minimal design, corporate academic photography" */}
       <SlideImg src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=900&q=80" bgColor="#f0e8ff" side="left" />
       <SW style={{ maxWidth:820 }}>
         <span className="s18i chip chip-purple" style={{ marginBottom:16,display:"inline-flex" }}>أهم النتائج</span>
@@ -806,6 +824,7 @@ function S19() {
     <div ref={ref} className="slide bg-sky">
       <div className="dot-grid" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
       <Orbs v={1}/>
+      {/* 🖼 IMAGE_PROMPT: "Field audit team inside a modern corporate operations office, auditor reviewing internal control checklists on a tablet with port operations visible in the background, teal and sky-blue palette, field research concept, candid professional documentary photography" */}
       <SlideImg src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=900&q=80" bgColor="#e8f5ff" side="left" />
       <SW>
         <span className="chip chip-teal" style={{ marginBottom:16,display:"inline-flex" }}>النتائج الميدانية</span>
@@ -833,6 +852,7 @@ function S20() {
   return (
     <div ref={ref} className="slide bg-pearl">
       <Orbs v={0}/>
+      {/* 🖼 IMAGE_PROMPT: "Digital time-tracking and workforce efficiency dashboard, Time Sheet module displayed on a glowing tablet, colored work-hour allocation bars and performance improvement indicators, pearl-white background, blue accent data labels, process optimization case study concept, minimal corporate UI" */}
       <SlideImg src="https://images.unsplash.com/photo-1501139083538-0139b397231e?auto=format&fit=crop&w=900&q=80" bgColor="#f8fafc" side="left" />
       <SW style={{ maxWidth:880 }}>
         <span className="s20i chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>النتائج المتوصل إليها</span>
@@ -895,6 +915,7 @@ function S24() {
     <div ref={ref} className="slide bg-sky">
       <div className="grid-lines" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
       <Orbs v={3}/>
+      {/* 🖼 IMAGE_PROMPT: "Business professional standing at a bright open window overlooking a cityscape, holding a final signed audit report, achievement and conclusion moment, warm morning light, sky-blue and gold tones, success and closure concept, cinematic corporate photography, wide shallow depth of field" */}
       <SlideImg src="https://images.unsplash.com/photo-1559526324-593bc073d938?auto=format&fit=crop&w=900&q=80" bgColor="#e8f5ff" side="left" />
       <SW style={{ maxWidth:840 }}>
         <span className="s24i chip chip-blue" style={{ marginBottom:16,display:"inline-flex" }}>الخاتمة</span>
@@ -925,6 +946,7 @@ function S25() {
   return (
     <div ref={ref} className="slide bg-lavender">
       <Orbs v={2}/>
+      {/* 🖼 IMAGE_PROMPT: "Futuristic digital audit model, AI-assisted compliance engine shown as holographic data streams and risk matrices on transparent luminous panels, three-pillar architecture concept, soft violet and white, modern tech transformation in internal auditing, futuristic corporate illustration" */}
       <SlideImg src="https://images.unsplash.com/photo-1535378917042-10a22c95931a?auto=format&fit=crop&w=900&q=80" bgColor="#f0e8ff" side="left" />
       <SW style={{ maxWidth:840 }}>
         <span className="s25i chip chip-purple" style={{ marginBottom:16,display:"inline-flex" }}>الخاتمة — تابع</span>
@@ -957,6 +979,7 @@ function S26() {
   return (
     <div ref={ref} className="slide bg-peach">
       <Orbs v={3}/>
+      {/* 🖼 IMAGE_PROMPT: "Abstract concept of navigating institutional barriers, diverging roadblocks visualized as semi-transparent geometric shapes on a warm peach background, limited data access and short internship duration obstacles, amber and soft coral palette, modern illustrative minimal corporate style" */}
       <SlideImg src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=900&q=80" bgColor="#fff0e0" side="left" />
       <SW style={{ maxWidth:820 }}>
         <span className="s26i chip chip-rose" style={{ marginBottom:16,display:"inline-flex" }}>معوقات الدراسة</span>
@@ -988,6 +1011,7 @@ function S27() {
     <div ref={ref} className="slide bg-hero">
       <div className="grid-lines" style={{ position:"absolute",inset:0,opacity:0.5 }}/>
       <Orbs v={0}/>
+      {/* 🖼 IMAGE_PROMPT: "Future research vision concept, multiple luminous pathways converging toward a bright open horizon, AI-driven audit innovation and digital transformation themes, soft purple-to-blue gradient sky, futuristic inspirational minimal landscape, wide cinematic format, light airy atmosphere" */}
       <SlideImg src="https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=900&q=80" bgColor="#e8f4ff" side="left" />
       <SW style={{ textAlign:"center" }}>
         <span className="s27i chip chip-purple" style={{ marginBottom:16,display:"inline-flex" }}>آفاق البحث المستقبلية</span>
